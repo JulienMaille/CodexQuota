@@ -182,6 +182,38 @@ internal static class RegistrySettings
         }
     }
 
+    internal static string ReadString(string keyPath, string name, string defaultValue)
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(keyPath, writable: false);
+            return key?.GetValue(name) as string ?? defaultValue;
+        }
+        catch
+        {
+            return defaultValue;
+        }
+    }
+
+    internal static bool WriteString(string keyPath, string name, string value, Action<Exception>? onError)
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(keyPath, writable: true);
+            // Empty means "unset": delete rather than store an empty REG_SZ.
+            if (string.IsNullOrEmpty(value))
+                key?.DeleteValue(name, throwOnMissingValue: false);
+            else
+                key?.SetValue(name, value, RegistryValueKind.String);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            onError?.Invoke(ex);
+            return false;
+        }
+    }
+
     /// <summary>
     /// Check-write-delete legacy migration: maps a legacy int value onto the new value (unless the
     /// new value already exists, which wins), then deletes the legacy value. Writes the new value

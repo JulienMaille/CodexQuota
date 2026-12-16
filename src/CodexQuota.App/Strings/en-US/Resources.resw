@@ -88,4 +88,24 @@
   <data name="AutoSend.TestNotFound" xml:space="preserve"><value>Send button not detected</value></data>
   <data name="Codex.NotRunning" xml:space="preserve"><value>Codex isn't running</value></data>
   <data name="Codex.NotRunningDetail" xml:space="preserve"><value>Open the Codex app for auto-send to press Send at the next reset.</value></data>
+  <data name="WindowStart.Enable" xml:space="preserve"><value>Start a 5h window daily at</value></data>
+  <data name="WindowStart.EnableTooltip" xml:space="preserve"><value>At this local time, send one short prompt through the Codex CLI to start a fresh five-hour session window. Skipped when a window is already running or the weekly limit is exhausted.</value></data>
+  <data name="WindowStart.TimeTooltip" xml:space="preserve"><value>Local time of day for the automatic window start</value></data>
+  <data name="WindowStart.StatusDisabled" xml:space="preserve"><value>Daily window start is off</value></data>
+  <data name="WindowStart.StatusWaiting" xml:space="preserve"><value>Next 5h window start: {0}</value></data>
+  <data name="WindowStart.StatusStarting" xml:space="preserve"><value>Starting the 5h window…</value></data>
+  <data name="WindowStart.StatusSent" xml:space="preserve"><value>5h window started at {0}</value></data>
+  <data name="WindowStart.StatusSkippedActive" xml:space="preserve"><value>Skipped at {0}: a 5h window is already running</value></data>
+  <data name="WindowStart.StatusSkippedWeekly" xml:space="preserve"><value>Skipped at {0}: weekly limit exhausted</value></data>
+  <data name="WindowStart.StatusNoUsage" xml:space="preserve"><value>Skipped at {0}: usage data unavailable</value></data>
+  <data name="WindowStart.StatusNoCli" xml:space="preserve"><value>Window start failed at {0}: codex CLI not found</value></data>
+  <data name="WindowStart.StatusTimedOut" xml:space="preserve"><value>Window start timed out at {0}</value></data>
+  <data name="WindowStart.StatusFailed" xml:space="preserve"><value>Window start failed at {0}</value></data>
+  <data name="Ui.TabDisplay" xml:space="preserve"><value>Display</value></data>
+  <data name="Ui.TabAutomation" xml:space="preserve"><value>Automation</value></data>
+  <data name="WindowStart.ModelPlaceholder" xml:space="preserve"><value>CLI default</value></data>
+  <data name="WindowStart.ModelTooltip" xml:space="preserve"><value>Model for the window-start prompt; leave empty for the Codex CLI default.</value></data>
+  <data name="AutoSend.AllChats" xml:space="preserve"><value>Send in every chat with a typed prompt</value></data>
+  <data name="AutoSend.AllChatsTooltip" xml:space="preserve"><value>At the reset, switch through the sidebar chats and send each typed prompt (keyboard automation, no mouse clicks), then return to the chat you had open.</value></data>
+  <data name="AutoSend.StatusSentAll" xml:space="preserve"><value>Auto-send: prompts sent at {0} ({1} chats)</value></data>
 </root>

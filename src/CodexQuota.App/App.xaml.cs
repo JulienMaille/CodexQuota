@@ -59,6 +59,7 @@ namespace CodexQuota
 
             StartBestEffort("Usage coordinator start", () => UsageCoordinator.Instance.Start());
             StartBestEffort("Auto-send start", () => Services.AutoSendService.Instance.Start());
+            StartBestEffort("Window starter start", () => Services.WindowStarterService.Instance.Start());
             StartBestEffort("Codex presence start", () => Services.CodexPresence.Instance.Start());
             StartBestEffort("Taskbar initialization scheduling", ScheduleTaskbarInitialization);
         }

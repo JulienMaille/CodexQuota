@@ -20,6 +20,7 @@ Fork of [TaskbarQuota](https://github.com/zioder/TaskbarQuota) (MIT), trimmed to
 - Persistent toggles in the flyout (`HKCU\Software\CodexQuota`): icon, progress bars, colored percent (amber at 50% remaining or less, red at 20% or less).
 - Tray menu: Move, Reset position, Refresh, Quit.
 - Auto-send: When the session limit resets the app presses Codex's send button once to submit whatever prompt you already typed in the chat. One-shot: disarms after firing.
+- Window starter: pick a local time (for example 7:00) and the app sends one short prompt through the Codex CLI to start a fresh 5-hour session window, so the allowance is already running when you begin. Skipped when a window is already active or the weekly limit is exhausted, and each prompt uses a small amount of allowance. Requires the `codex` CLI on `PATH` (or `CODEX_EXECUTABLE`).
 - Auto-starts at logon.
 
 ## Install

@@ -45,6 +45,8 @@ public sealed partial class AutoSendSection : UserControl
         ToolTipService.SetToolTip(ArmCheck, AppStrings.Get("AutoSend.ArmTooltip"));
         SkipWeeklyCheck.Content = AppStrings.Get("AutoSend.SkipWeekly");
         ToolTipService.SetToolTip(SkipWeeklyCheck, AppStrings.Get("AutoSend.SkipWeeklyTooltip"));
+        AllChatsCheck.Content = AppStrings.Get("AutoSend.AllChats");
+        ToolTipService.SetToolTip(AllChatsCheck, AppStrings.Get("AutoSend.AllChatsTooltip"));
         TestButton.Content = AppStrings.Get("AutoSend.Test");
     }
 
@@ -64,6 +66,7 @@ public sealed partial class AutoSendSection : UserControl
             ArmCheck.IsChecked = status.State != AutoSendState.Idle;
             SkipWeeklyCheck.IsChecked = status.Mode == AutoSendMode.SkipIfWeeklyReset;
             SkipWeeklyCheck.IsEnabled = status.State != AutoSendState.Idle;
+            AllChatsCheck.IsChecked = status.AllChats;
 
             StatusText.Text = status.State switch
             {
@@ -91,7 +94,9 @@ public sealed partial class AutoSendSection : UserControl
 
         return status.Outcome switch
         {
-            AutoSendOutcome.Sent => AppStrings.Format("AutoSend.StatusSent", when),
+            AutoSendOutcome.Sent => status.SentCount > 1
+                ? AppStrings.Format("AutoSend.StatusSentAll", when, status.SentCount)
+                : AppStrings.Format("AutoSend.StatusSent", when),
             AutoSendOutcome.SkippedWeekly => AppStrings.Format("AutoSend.StatusSkippedWeekly", when),
             AutoSendOutcome.EmptyPrompt => AppStrings.Format("AutoSend.StatusEmptyPrompt", when),
             AutoSendOutcome.NoWindow => AppStrings.Format("AutoSend.StatusNoWindow", when),
@@ -134,6 +139,14 @@ public sealed partial class AutoSendSection : UserControl
         // Re-arm with the new mode; the existing target is kept (Arm re-reads it from the snapshot).
         // Armed only: re-arming mid-confirm would reset confirm attempts/target via Arm().
         AutoSendService.Instance.Arm(CurrentMode());
+    }
+
+    private void AllChatsCheck_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_initializing)
+            return;
+
+        AutoSendService.Instance.SetAllChats(AllChatsCheck.IsChecked == true);
     }
 
     private AutoSendMode CurrentMode()

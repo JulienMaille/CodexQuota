@@ -37,6 +37,15 @@
                   VerticalContentAlignment="Center"
                   Checked="SkipWeeklyCheck_Toggled"
                   Unchecked="SkipWeeklyCheck_Toggled"/>
+        <CheckBox x:Name="AllChatsCheck"
+                  Margin="20,0,0,0"
+                  FontSize="12"
+                  MinHeight="20"
+                  MinWidth="0"
+                  Padding="6,0,0,0"
+                  VerticalContentAlignment="Center"
+                  Checked="AllChatsCheck_Toggled"
+                  Unchecked="AllChatsCheck_Toggled"/>
         <TextBlock x:Name="StatusText"
                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                    Style="{StaticResource CaptionTextBlockStyle}"

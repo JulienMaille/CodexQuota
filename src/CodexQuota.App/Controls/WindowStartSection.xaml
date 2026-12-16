@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="CodexQuota.Controls.WindowStartSection"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <StackPanel Spacing="4">
+        <CheckBox x:Name="EnableCheck"
+                  FontSize="12"
+                  MinHeight="20"
+                  MinWidth="0"
+                  Padding="6,0,0,0"
+                  VerticalContentAlignment="Center"
+                  Checked="EnableCheck_Checked"
+                  Unchecked="EnableCheck_Unchecked"/>
+        <TimePicker x:Name="StartTimePicker"
+                    Margin="20,0,0,0"
+                    HorizontalAlignment="Left"
+                    ClockIdentifier="24HourClock"
+                    SelectedTimeChanged="StartTimePicker_SelectedTimeChanged"/>
+        <StackPanel Orientation="Horizontal"
+                    Spacing="8"
+                    Margin="20,0,0,0">
+            <TextBlock x:Name="ModelLabel"
+                       VerticalAlignment="Center"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       Style="{StaticResource CaptionTextBlockStyle}"/>
+            <ComboBox x:Name="ModelBox"
+                      Width="210"
+                      MinWidth="0"
+                      FontSize="12"
+                      IsEditable="True"
+                      SelectionChanged="ModelBox_SelectionChanged"
+                      LostFocus="ModelBox_LostFocus"/>
+        </StackPanel>
+        <TextBlock x:Name="StatusText"
+                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                   Style="{StaticResource CaptionTextBlockStyle}"
+                   TextWrapping="Wrap"/>
+    </StackPanel>
+</UserControl>

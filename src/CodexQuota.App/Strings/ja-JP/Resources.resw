@@ -84,4 +84,24 @@
   <data name="AutoSend.StatusArmRejected" xml:space="preserve"><value>自動送信を有効にできません：セッションのリセット時刻がまだありません</value></data>
   <data name="Codex.NotRunning" xml:space="preserve"><value>Codexが実行されていません</value></data>
   <data name="Codex.NotRunningDetail" xml:space="preserve"><value>次のリセットで自動送信が送信ボタンを押せるように、Codexアプリを開いてください。</value></data>
+  <data name="WindowStart.Enable" xml:space="preserve"><value>毎日この時刻に5時間ウィンドウを開始</value></data>
+  <data name="WindowStart.EnableTooltip" xml:space="preserve"><value>このローカル時刻に Codex CLI から短いプロンプトを送信し、新しい5時間セッションウィンドウを開始します。ウィンドウが既に実行中、または週次上限に達している場合はスキップします。</value></data>
+  <data name="WindowStart.TimeTooltip" xml:space="preserve"><value>自動ウィンドウ開始のローカル時刻</value></data>
+  <data name="WindowStart.StatusDisabled" xml:space="preserve"><value>毎日のウィンドウ開始はオフです</value></data>
+  <data name="WindowStart.StatusWaiting" xml:space="preserve"><value>次回の5時間ウィンドウ開始: {0}</value></data>
+  <data name="WindowStart.StatusStarting" xml:space="preserve"><value>5時間ウィンドウを開始しています…</value></data>
+  <data name="WindowStart.StatusSent" xml:space="preserve"><value>{0} に5時間ウィンドウを開始しました</value></data>
+  <data name="WindowStart.StatusSkippedActive" xml:space="preserve"><value>{0} にスキップ: 5時間ウィンドウが既に実行中です</value></data>
+  <data name="WindowStart.StatusSkippedWeekly" xml:space="preserve"><value>{0} にスキップ: 週次上限に達しています</value></data>
+  <data name="WindowStart.StatusNoUsage" xml:space="preserve"><value>{0} にスキップ: 使用状況データを取得できません</value></data>
+  <data name="WindowStart.StatusNoCli" xml:space="preserve"><value>{0} に開始できませんでした: codex CLI が見つかりません</value></data>
+  <data name="WindowStart.StatusTimedOut" xml:space="preserve"><value>{0} に開始がタイムアウトしました</value></data>
+  <data name="WindowStart.StatusFailed" xml:space="preserve"><value>{0} にウィンドウの開始に失敗しました</value></data>
+  <data name="Ui.TabDisplay" xml:space="preserve"><value>表示</value></data>
+  <data name="Ui.TabAutomation" xml:space="preserve"><value>自動化</value></data>
+  <data name="WindowStart.ModelPlaceholder" xml:space="preserve"><value>CLI デフォルト</value></data>
+  <data name="WindowStart.ModelTooltip" xml:space="preserve"><value>ウィンドウ開始プロンプトのモデル。空欄の場合は Codex CLI のデフォルトを使用します。</value></data>
+  <data name="AutoSend.AllChats" xml:space="preserve"><value>下書きのあるすべてのチャットに送信</value></data>
+  <data name="AutoSend.AllChatsTooltip" xml:space="preserve"><value>リセット時にサイドバーのチャットを切り替え、下書きをすべて送信し（キーボード自動化、マウスクリックなし）、開いていたチャットに戻ります。</value></data>
+  <data name="AutoSend.StatusSentAll" xml:space="preserve"><value>自動送信：{0} にプロンプトを送信（{1} 件のチャット）</value></data>
 </root>

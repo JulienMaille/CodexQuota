@@ -52,6 +52,7 @@ namespace CodexQuota
         {
             InitializeComponent();
             ApplyLocalizedStrings();
+            SettingsTabBar.SelectedItem = DisplayTabItem;
             SystemBackdrop = new DesktopAcrylicBackdrop();
             ThemeService.Register(Root);
             Root.Loaded += (_, _) => RegisterWindowSizeHooks();
@@ -132,6 +133,17 @@ namespace CodexQuota
             ToolTipService.SetToolTip(ImminentCheck, AppStrings.Get("Ui.ImminentTimeTooltip"));
             NotRunningTitle.Text = AppStrings.Get("Codex.NotRunning");
             NotRunningDetail.Text = AppStrings.Get("Codex.NotRunningDetail");
+            DisplayTabItem.Text = AppStrings.Get("Ui.TabDisplay");
+            AutomationTabItem.Text = AppStrings.Get("Ui.TabAutomation");
+        }
+
+        // Tabs live at the bottom of the sheet (TabView in this WinUI version only docks its strip
+        // on top); switching shows one group at a time so the sheet stays at the taller tab's height.
+        private void SettingsTabBar_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
+        {
+            bool automation = sender.SelectedItem == AutomationTabItem;
+            DisplaySection.Visibility = automation ? Visibility.Collapsed : Visibility.Visible;
+            AutomationSection.Visibility = automation ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void ToggleAppearanceSection()

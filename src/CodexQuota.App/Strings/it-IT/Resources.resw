@@ -84,4 +84,24 @@
   <data name="AutoSend.StatusArmRejected" xml:space="preserve"><value>Impossibile attivare l'invio automatico: nessun orario di ripristino della sessione disponibile</value></data>
   <data name="Codex.NotRunning" xml:space="preserve"><value>Codex non è in esecuzione</value></data>
   <data name="Codex.NotRunningDetail" xml:space="preserve"><value>Apri l'app Codex per consentire all'invio automatico di premere Invia al prossimo ripristino.</value></data>
+  <data name="WindowStart.Enable" xml:space="preserve"><value>Avvia una finestra di 5 ore ogni giorno alle</value></data>
+  <data name="WindowStart.EnableTooltip" xml:space="preserve"><value>A quest'ora locale invia un breve prompt tramite la CLI di Codex per avviare una nuova finestra di sessione di cinque ore. Saltato se una finestra è già attiva o se il limite settimanale è esaurito.</value></data>
+  <data name="WindowStart.TimeTooltip" xml:space="preserve"><value>Ora locale dell'avvio automatico della finestra</value></data>
+  <data name="WindowStart.StatusDisabled" xml:space="preserve"><value>L'avvio giornaliero della finestra è disattivato</value></data>
+  <data name="WindowStart.StatusWaiting" xml:space="preserve"><value>Prossimo avvio della finestra di 5 ore: {0}</value></data>
+  <data name="WindowStart.StatusStarting" xml:space="preserve"><value>Avvio della finestra di 5 ore…</value></data>
+  <data name="WindowStart.StatusSent" xml:space="preserve"><value>Finestra di 5 ore avviata alle {0}</value></data>
+  <data name="WindowStart.StatusSkippedActive" xml:space="preserve"><value>Saltato alle {0}: è già attiva una finestra di 5 ore</value></data>
+  <data name="WindowStart.StatusSkippedWeekly" xml:space="preserve"><value>Saltato alle {0}: limite settimanale esaurito</value></data>
+  <data name="WindowStart.StatusNoUsage" xml:space="preserve"><value>Saltato alle {0}: dati di utilizzo non disponibili</value></data>
+  <data name="WindowStart.StatusNoCli" xml:space="preserve"><value>Avvio non riuscito alle {0}: CLI codex non trovata</value></data>
+  <data name="WindowStart.StatusTimedOut" xml:space="preserve"><value>Tempo scaduto per l'avvio alle {0}</value></data>
+  <data name="WindowStart.StatusFailed" xml:space="preserve"><value>Avvio della finestra non riuscito alle {0}</value></data>
+  <data name="Ui.TabDisplay" xml:space="preserve"><value>Visualizzazione</value></data>
+  <data name="Ui.TabAutomation" xml:space="preserve"><value>Automazione</value></data>
+  <data name="WindowStart.ModelPlaceholder" xml:space="preserve"><value>Predefinito CLI</value></data>
+  <data name="WindowStart.ModelTooltip" xml:space="preserve"><value>Modello per il prompt di avvio finestra; lasciare vuoto per il valore predefinito della CLI Codex.</value></data>
+  <data name="AutoSend.AllChats" xml:space="preserve"><value>Invia in ogni chat con un prompt digitato</value></data>
+  <data name="AutoSend.AllChatsTooltip" xml:space="preserve"><value>Al reset, scorri le chat nella barra laterale e invia ogni prompt digitato (automazione da tastiera, nessun clic) e torna alla chat aperta.</value></data>
+  <data name="AutoSend.StatusSentAll" xml:space="preserve"><value>Invio automatico: prompt inviati alle {0} ({1} chat)</value></data>
 </root>

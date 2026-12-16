@@ -84,4 +84,24 @@
   <data name="AutoSend.StatusArmRejected" xml:space="preserve"><value>Auto-Senden konnte nicht aktiviert werden: noch keine Sitzungs-Reset-Zeit verfügbar</value></data>
   <data name="Codex.NotRunning" xml:space="preserve"><value>Codex wird nicht ausgeführt</value></data>
   <data name="Codex.NotRunningDetail" xml:space="preserve"><value>Öffnen Sie die Codex-App, damit Auto-Senden beim nächsten Reset auf Senden drücken kann.</value></data>
+  <data name="WindowStart.Enable" xml:space="preserve"><value>Täglich um diese Zeit ein 5-Std.-Fenster starten:</value></data>
+  <data name="WindowStart.EnableTooltip" xml:space="preserve"><value>Zu dieser Ortszeit eine kurze Eingabe über die Codex-CLI senden, um ein neues Fünf-Stunden-Sitzungsfenster zu starten. Wird übersprungen, wenn bereits ein Fenster läuft oder das Wochenlimit erschöpft ist.</value></data>
+  <data name="WindowStart.TimeTooltip" xml:space="preserve"><value>Ortszeit für den automatischen Fensterstart</value></data>
+  <data name="WindowStart.StatusDisabled" xml:space="preserve"><value>Täglicher Fensterstart ist aus</value></data>
+  <data name="WindowStart.StatusWaiting" xml:space="preserve"><value>Nächster Start des 5-Std.-Fensters: {0}</value></data>
+  <data name="WindowStart.StatusStarting" xml:space="preserve"><value>5-Std.-Fenster wird gestartet…</value></data>
+  <data name="WindowStart.StatusSent" xml:space="preserve"><value>5-Std.-Fenster um {0} gestartet</value></data>
+  <data name="WindowStart.StatusSkippedActive" xml:space="preserve"><value>Um {0} übersprungen: Ein 5-Std.-Fenster läuft bereits</value></data>
+  <data name="WindowStart.StatusSkippedWeekly" xml:space="preserve"><value>Um {0} übersprungen: Wochenlimit erschöpft</value></data>
+  <data name="WindowStart.StatusNoUsage" xml:space="preserve"><value>Um {0} übersprungen: Nutzungsdaten nicht verfügbar</value></data>
+  <data name="WindowStart.StatusNoCli" xml:space="preserve"><value>Fensterstart um {0} fehlgeschlagen: codex-CLI nicht gefunden</value></data>
+  <data name="WindowStart.StatusTimedOut" xml:space="preserve"><value>Zeitüberschreitung beim Fensterstart um {0}</value></data>
+  <data name="WindowStart.StatusFailed" xml:space="preserve"><value>Fensterstart um {0} fehlgeschlagen</value></data>
+  <data name="Ui.TabDisplay" xml:space="preserve"><value>Anzeige</value></data>
+  <data name="Ui.TabAutomation" xml:space="preserve"><value>Automatisierung</value></data>
+  <data name="WindowStart.ModelPlaceholder" xml:space="preserve"><value>CLI-Standard</value></data>
+  <data name="WindowStart.ModelTooltip" xml:space="preserve"><value>Modell für die Eingabe zum Fensterstart; leer lassen für den Standard der Codex-CLI.</value></data>
+  <data name="AutoSend.AllChats" xml:space="preserve"><value>In jedem Chat mit eingegebenem Text senden</value></data>
+  <data name="AutoSend.AllChatsTooltip" xml:space="preserve"><value>Beim Reset die Chats in der Seitenleiste durchschalten und jede eingegebene Eingabe senden (Tastatur-Automatisierung, keine Mausklicks), dann zum geöffneten Chat zurückkehren.</value></data>
+  <data name="AutoSend.StatusSentAll" xml:space="preserve"><value>Auto-Senden: Eingaben gesendet um {0} ({1} Chats)</value></data>
 </root>

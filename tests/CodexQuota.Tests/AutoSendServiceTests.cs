@@ -34,6 +34,31 @@ public class AutoSendServiceTests
             detail = Detail;
             return Sequence.Count > 0 ? Sequence.Dequeue() : Result;
         }
+
+        public bool AllChatsSeen;
+        public SendPromptResult AllResult = SendPromptResult.Sent;
+        public int AllSent;
+        public int AllSkipped;
+        public readonly Queue<(SendPromptResult Result, int Sent, int Skipped, int Failed)> AllSequence = new();
+
+        public SendPromptResult TrySendAll(bool allChats, out string detail, out int sentCount, out int skippedEmptyCount, out int failedCount)
+        {
+            AllChatsSeen = allChats;
+            InvokeCount++;
+            detail = Detail;
+            if (AllSequence.Count > 0)
+            {
+                var next = AllSequence.Dequeue();
+                sentCount = next.Sent;
+                skippedEmptyCount = next.Skipped;
+                failedCount = next.Failed;
+                return next.Result;
+            }
+            sentCount = AllSent;
+            skippedEmptyCount = AllSkipped;
+            failedCount = 0;
+            return AllResult;
+        }
     }
 
     private sealed class FakeStore : IAutoSendStore
@@ -43,6 +68,7 @@ public class AutoSendServiceTests
         public long TargetResetAtUtcTicks { get; set; }
         public long BaselineWeeklyResetAtUtcTicks { get; set; }
         public long LastFiredResetAtUtcTicks { get; set; }
+        public bool AllChats { get; set; }
     }
 
     private sealed class ManualScheduler : IAutoSendScheduler
@@ -319,6 +345,58 @@ public class AutoSendServiceTests
         Assert.Equal(AutoSendOutcome.None, service.Status.Outcome);
         Assert.Equal(TimeSpan.FromMinutes(1), h.Scheduler.LastDelay);
         Assert.True(h.Store.Armed);
+    }
+
+    [Fact]
+    public async Task AllChatsSendsCountSurfacesInStatus()
+    {
+        var h = new Harness();
+        h.Sender.AllSent = 3;
+        h.Sender.AllSkipped = 2;
+        var service = h.Create(ResetAt.AddSeconds(-100));
+        service.SetAllChats(true);
+        Assert.True(h.Store.AllChats);
+        Assert.True(service.Status.AllChats);
+        h.Snapshot = SessionSnapshot(ResetAt);
+
+        service.Arm(AutoSendMode.Always);
+        h.Now = ResetAt.AddSeconds(80);
+        h.Snapshot = SessionSnapshot(ResetAt.AddHours(5));
+        h.Scheduler.Fire();
+
+        await WaitForOutcome(service, AutoSendOutcome.Sent);
+        Assert.True(h.Sender.AllChatsSeen);
+        Assert.Equal(3, service.Status.SentCount);
+        Assert.False(h.Store.Armed);
+    }
+
+    [Fact]
+    public async Task AllChatsPartialFailureRetriesRemaining()
+    {
+        var h = new Harness();
+        h.Sender.AllSequence.Enqueue((SendPromptResult.Sent, 1, 0, 1));
+        h.Sender.AllSequence.Enqueue((SendPromptResult.Sent, 1, 0, 0));
+        var service = h.Create(ResetAt.AddSeconds(-100));
+        service.SetAllChats(true);
+        h.Snapshot = SessionSnapshot(ResetAt);
+
+        service.Arm(AutoSendMode.Always);
+        h.Now = ResetAt.AddSeconds(80);
+        h.Snapshot = SessionSnapshot(ResetAt.AddHours(5));
+        h.Scheduler.Fire();
+
+        // First sweep sent one chat but failed another: stays armed with a retry timer.
+        await WaitUntil(() => h.Sender.InvokeCount == 1);
+        await WaitUntil(() => h.Scheduler.ScheduleCount == 2);
+        Assert.Equal(AutoSendState.Armed, service.Status.State);
+        Assert.Equal(1, service.Status.SentCount);
+        Assert.True(h.Store.Armed);
+
+        // Retry sweep delivers the remaining chat and finishes.
+        h.Scheduler.Fire();
+        await WaitForOutcome(service, AutoSendOutcome.Sent);
+        Assert.Equal(2, h.Sender.InvokeCount);
+        Assert.False(h.Store.Armed);
     }
 
     [Fact]

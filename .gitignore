@@ -1,4 +1,5 @@
 # Build output
+publish/
 [Bb]in/
 [Oo]bj/
 artifacts/

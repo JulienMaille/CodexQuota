@@ -39,6 +39,7 @@
                     CornerRadius="8"
                     Padding="14,10,14,12">
                 <StackPanel Spacing="8">
+                    <StackPanel x:Name="DisplaySection" Spacing="8">
             <StackPanel Orientation="Horizontal"
                         Spacing="10"
                         HorizontalAlignment="Left">
@@ -133,6 +134,9 @@
                            ValueChanged="WorkdayHoursBox_ValueChanged"
                            ToolTipService.ToolTip="Assumed coding hours in each 24-hour quota day"/>
             </StackPanel>
+                    </StackPanel>
+                    <StackPanel x:Name="AutomationSection" Spacing="8" Visibility="Collapsed">
+            <controls:WindowStartSection x:Name="WindowStartSection" HorizontalAlignment="Stretch"/>
             <controls:AutoSendSection x:Name="AutoSendSection" HorizontalAlignment="Stretch"/>
             <!-- Replaces the auto-send section (inside the settings panel) while Codex isn't running. -->
             <StackPanel x:Name="NotRunningBlock"
@@ -148,6 +152,13 @@
                            Style="{StaticResource CaptionTextBlockStyle}"
                            TextWrapping="Wrap"/>
             </StackPanel>
+                    </StackPanel>
+                    <SelectorBar x:Name="SettingsTabBar"
+                                 HorizontalAlignment="Left"
+                                 SelectionChanged="SettingsTabBar_SelectionChanged">
+                        <SelectorBarItem x:Name="DisplayTabItem" Text="Display"/>
+                        <SelectorBarItem x:Name="AutomationTabItem" Text="Automation"/>
+                    </SelectorBar>
                 </StackPanel>
             </Border>
         </StackPanel>

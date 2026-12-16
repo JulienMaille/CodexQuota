@@ -39,6 +39,9 @@ public sealed class AutoSendStatus
     public AutoSendOutcome Outcome { get; init; }
     public DateTimeOffset? OutcomeAt { get; init; }
     public string? OutcomeDetail { get; init; }
+    /// <summary>Chats actually sent during the last fire (1 for a single-chat send).</summary>
+    public int SentCount { get; init; }
+    public bool AllChats { get; init; }
 }
 
 /// <summary>One-shot timer abstraction so the service is testable without real timers.</summary>
@@ -106,6 +109,8 @@ public sealed class AutoSendService
     private DateTimeOffset? _baselineWeeklyResetAt;
     private int _confirmAttempts;
     private int _sendAttempts;
+    private int _sentCount;
+    private bool _allChats;
     private AutoSendOutcome _outcome;
     private DateTimeOffset? _outcomeAt;
     private string? _outcomeDetail;
@@ -160,8 +165,17 @@ public sealed class AutoSendService
         if (Environment.GetEnvironmentVariable("CODEXQUOTA_DUMP_CODEX_UI") == "1")
             Task.Run(() => CodexAppSender.LogUiTreeOnce(out _));
 
+        // One-off diagnostic: with CODEXQUOTA_PROBE_ALL_CHATS=N (limit to the first N chats) or
+        // =names:Title A,Title B (only those exact titles), dry-run sweep (switch + read composer,
+        // never sends) and log the outcome. Verifies multi-chat switching without submitting prompts.
+        if (Environment.GetEnvironmentVariable("CODEXQUOTA_PROBE_ALL_CHATS") is { Length: > 0 } probeRaw)
+        {
+            Task.Run(() => CodexAppSender.ProbeAllChatsOnce(probeRaw));
+        }
+
         lock (_gate)
         {
+            _allChats = _store.AllChats;
             if (!TryRestorePersistedArm(out var target, out var baseline))
                 return;
 
@@ -245,6 +259,19 @@ public sealed class AutoSendService
         }
     }
 
+    /// <summary>Persists the multi-chat toggle; applies to the next fire (including a pending retry).</summary>
+    public void SetAllChats(bool allChats)
+    {
+        lock (_gate)
+        {
+            _allChats = allChats;
+            _store.AllChats = allChats;
+        }
+
+        Log.Information($"Auto-send all-chats {(allChats ? "enabled" : "disabled")}");
+        PublishStatus();
+    }
+
     /// <summary>Arms for the next session reset described by the latest snapshot.</summary>
     public void Arm(AutoSendMode mode)
     {
@@ -276,6 +303,7 @@ public sealed class AutoSendService
             _baselineWeeklyResetAt = snapshot.Secondary?.ResetAt;
             _confirmAttempts = 0;
             _sendAttempts = 0;
+            _sentCount = 0;
             _fireClaimed = false;
             _outcome = AutoSendOutcome.None;
             _outcomeAt = null;
@@ -485,18 +513,34 @@ public sealed class AutoSendService
             return;
         }
 
+        bool allChats;
+        lock (_gate)
+        {
+            allChats = _allChats;
+        }
+
         // UIA against another process can block; keep it off the coordinator's thread.
         // P2: a throwing sender must surface as SendFailed, never as an unobserved task.
         SendPromptResult result;
         string detail;
+        int sentCount = 0, skippedEmptyCount = 0, failedCount = 0;
         try
         {
             var sendTask = Task.Run(() =>
             {
-                var sendResult = _sender.TrySend(out string sendDetail);
-                return (sendResult, sendDetail);
+                if (allChats)
+                {
+                    var sweepResult = _sender.TrySendAll(true, out string sweepDetail, out int sent, out int skipped, out int failed);
+                    return (sweepResult, sweepDetail, sent, skipped, failed);
+                }
+
+                var singleResult = _sender.TrySend(out string singleDetail);
+                return (singleResult, singleDetail,
+                    singleResult == SendPromptResult.Sent ? 1 : 0,
+                    singleResult == SendPromptResult.EmptyPrompt ? 1 : 0,
+                    singleResult is SendPromptResult.Failed or SendPromptResult.ButtonNotFound ? 1 : 0);
             });
-            (result, detail) = await sendTask.ConfigureAwait(false);
+            (result, detail, sentCount, skippedEmptyCount, failedCount) = await sendTask.ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -518,20 +562,23 @@ public sealed class AutoSendService
             _ => AutoSendOutcome.SendFailed,
         };
 
+        lock (_gate)
+        {
+            _sentCount = sentCount;
+        }
+
         // Transient send failures (missing window, missing/disabled button, invoke failure)
         // retry after SendRetryDelay instead of killing the whole arm; Sent/EmptyPrompt/
         // SkippedWeekly are terminal. EmptyPrompt is a correct skip — retrying would spam.
-        if (IsRetryableSendOutcome(outcome))
+        // A multi-chat sweep that sent some chats but failed others also retries: already-sent
+        // chats read as empty on the next sweep, so only the failed remainder is retried.
+        if (failedCount > 0 || IsRetryableSendOutcome(outcome))
         {
-            if (TryScheduleSendRetry(outcome, detail))
+            var retryOutcome = outcome == AutoSendOutcome.Sent ? AutoSendOutcome.SendFailed : outcome;
+            if (TryScheduleSendRetry(retryOutcome, detail))
                 return;
-        }
-        else if (outcome == AutoSendOutcome.Sent)
-        {
-            lock (_gate)
-            {
-                _sendAttempts = 0;
-            }
+            if (sentCount > 0)
+                outcome = AutoSendOutcome.Sent;
         }
 
         Log.Information($"Auto-send finished: {outcome} ({detail})");
@@ -623,6 +670,8 @@ public sealed class AutoSendService
             Outcome = _outcome,
             OutcomeAt = _outcomeAt,
             OutcomeDetail = _outcomeDetail,
+            SentCount = _sentCount,
+            AllChats = _allChats,
         };
     }
 

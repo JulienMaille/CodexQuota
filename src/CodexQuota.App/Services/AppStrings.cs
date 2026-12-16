@@ -81,6 +81,8 @@ internal static partial class AppStrings
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["Ui.Settings"] = "Settings",
+            ["Ui.TabDisplay"] = "Display",
+            ["Ui.TabAutomation"] = "Automation",
             ["Ui.ShowHideAppearanceOptions"] = "Show or hide appearance options",
             ["Ui.RefreshUsage"] = "Refresh usage",
             ["Ui.Close"] = "Close",
@@ -167,7 +169,25 @@ internal static partial class AppStrings
             ["AutoSend.Testing"] = "Testing…",
             ["AutoSend.TestFound"] = "Send button found in '{0}'",
             ["AutoSend.TestNotFound"] = "Send button not detected",
+            ["AutoSend.AllChats"] = "Send in every chat with a typed prompt",
+            ["AutoSend.AllChatsTooltip"] = "At the reset, switch through the sidebar chats and send each typed prompt (keyboard automation, no mouse clicks), then return to the chat you had open.",
+            ["AutoSend.StatusSentAll"] = "Auto-send: prompts sent at {0} ({1} chats)",
             ["Pace.ResetsBeforeCap"] = "Pace ~{0}% quota/day · resets before cap",
+            ["WindowStart.Enable"] = "Start a 5h window daily at",
+            ["WindowStart.EnableTooltip"] = "At this local time, send one short prompt through the Codex CLI to start a fresh five-hour session window. Skipped when a window is already running or the weekly limit is exhausted.",
+            ["WindowStart.TimeTooltip"] = "Local time of day for the automatic window start",
+            ["WindowStart.ModelPlaceholder"] = "CLI default",
+            ["WindowStart.ModelTooltip"] = "Model for the window-start prompt; leave empty for the Codex CLI default.",
+            ["WindowStart.StatusDisabled"] = "Daily window start is off",
+            ["WindowStart.StatusWaiting"] = "Next 5h window start: {0}",
+            ["WindowStart.StatusStarting"] = "Starting the 5h window…",
+            ["WindowStart.StatusSent"] = "5h window started at {0}",
+            ["WindowStart.StatusSkippedActive"] = "Skipped at {0}: a 5h window is already running",
+            ["WindowStart.StatusSkippedWeekly"] = "Skipped at {0}: weekly limit exhausted",
+            ["WindowStart.StatusNoUsage"] = "Skipped at {0}: usage data unavailable",
+            ["WindowStart.StatusNoCli"] = "Window start failed at {0}: codex CLI not found",
+            ["WindowStart.StatusTimedOut"] = "Window start timed out at {0}",
+            ["WindowStart.StatusFailed"] = "Window start failed at {0}",
         };
 
     public static string Get(string key)

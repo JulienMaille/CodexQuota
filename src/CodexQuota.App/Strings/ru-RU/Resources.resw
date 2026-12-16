@@ -84,4 +84,24 @@
   <data name="AutoSend.StatusArmRejected" xml:space="preserve"><value>Не удалось включить автоотправку: время сброса сеанса ещё недоступно</value></data>
   <data name="Codex.NotRunning" xml:space="preserve"><value>Codex не запущен</value></data>
   <data name="Codex.NotRunningDetail" xml:space="preserve"><value>Откройте приложение Codex, чтобы автоотправка могла нажать «Отправить» при следующем сбросе.</value></data>
+  <data name="WindowStart.Enable" xml:space="preserve"><value>Запускать 5-часовое окно каждый день в</value></data>
+  <data name="WindowStart.EnableTooltip" xml:space="preserve"><value>В это местное время отправить короткий запрос через Codex CLI, чтобы начать новое пятичасовое окно сессии. Пропускается, если окно уже активно или недельный лимит исчерпан.</value></data>
+  <data name="WindowStart.TimeTooltip" xml:space="preserve"><value>Местное время автоматического запуска окна</value></data>
+  <data name="WindowStart.StatusDisabled" xml:space="preserve"><value>Ежедневный запуск окна выключен</value></data>
+  <data name="WindowStart.StatusWaiting" xml:space="preserve"><value>Следующий запуск 5-часового окна: {0}</value></data>
+  <data name="WindowStart.StatusStarting" xml:space="preserve"><value>Запуск 5-часового окна…</value></data>
+  <data name="WindowStart.StatusSent" xml:space="preserve"><value>5-часовое окно запущено в {0}</value></data>
+  <data name="WindowStart.StatusSkippedActive" xml:space="preserve"><value>Пропущено в {0}: 5-часовое окно уже активно</value></data>
+  <data name="WindowStart.StatusSkippedWeekly" xml:space="preserve"><value>Пропущено в {0}: недельный лимит исчерпан</value></data>
+  <data name="WindowStart.StatusNoUsage" xml:space="preserve"><value>Пропущено в {0}: данные об использовании недоступны</value></data>
+  <data name="WindowStart.StatusNoCli" xml:space="preserve"><value>Не удалось запустить в {0}: CLI codex не найден</value></data>
+  <data name="WindowStart.StatusTimedOut" xml:space="preserve"><value>Время запуска в {0} истекло</value></data>
+  <data name="WindowStart.StatusFailed" xml:space="preserve"><value>Не удалось запустить окно в {0}</value></data>
+  <data name="Ui.TabDisplay" xml:space="preserve"><value>Отображение</value></data>
+  <data name="Ui.TabAutomation" xml:space="preserve"><value>Автоматизация</value></data>
+  <data name="WindowStart.ModelPlaceholder" xml:space="preserve"><value>По умолчанию (CLI)</value></data>
+  <data name="WindowStart.ModelTooltip" xml:space="preserve"><value>Модель для запроса запуска окна; оставьте пустым для значения по умолчанию CLI Codex.</value></data>
+  <data name="AutoSend.AllChats" xml:space="preserve"><value>Отправлять в каждом чате с набранным текстом</value></data>
+  <data name="AutoSend.AllChatsTooltip" xml:space="preserve"><value>При сбросе перебирает чаты в боковой панели и отправляет каждый набранный текст (автоматизация с клавиатуры, без щелчков мыши), затем возвращается к открытому чату.</value></data>
+  <data name="AutoSend.StatusSentAll" xml:space="preserve"><value>Автоотправка: запросы отправлены в {0} ({1} чатов)</value></data>
 </root>

@@ -84,4 +84,24 @@
   <data name="AutoSend.StatusArmRejected" xml:space="preserve"><value>Não foi possível ativar o envio automático: ainda não há horário de reinício da sessão disponível</value></data>
   <data name="Codex.NotRunning" xml:space="preserve"><value>O Codex não está em execução</value></data>
   <data name="Codex.NotRunningDetail" xml:space="preserve"><value>Abra o aplicativo Codex para que o envio automático pressione Enviar no próximo reinício.</value></data>
+  <data name="WindowStart.Enable" xml:space="preserve"><value>Iniciar uma janela de 5 h todos os dias às</value></data>
+  <data name="WindowStart.EnableTooltip" xml:space="preserve"><value>Neste horário local, envia um prompt curto pela CLI do Codex para iniciar uma nova janela de sessão de cinco horas. Ignorado se uma janela já estiver ativa ou se o limite semanal estiver esgotado.</value></data>
+  <data name="WindowStart.TimeTooltip" xml:space="preserve"><value>Horário local do início automático da janela</value></data>
+  <data name="WindowStart.StatusDisabled" xml:space="preserve"><value>O início diário da janela está desativado</value></data>
+  <data name="WindowStart.StatusWaiting" xml:space="preserve"><value>Próximo início da janela de 5 h: {0}</value></data>
+  <data name="WindowStart.StatusStarting" xml:space="preserve"><value>Iniciando a janela de 5 h…</value></data>
+  <data name="WindowStart.StatusSent" xml:space="preserve"><value>Janela de 5 h iniciada às {0}</value></data>
+  <data name="WindowStart.StatusSkippedActive" xml:space="preserve"><value>Ignorado às {0}: uma janela de 5 h já está ativa</value></data>
+  <data name="WindowStart.StatusSkippedWeekly" xml:space="preserve"><value>Ignorado às {0}: limite semanal esgotado</value></data>
+  <data name="WindowStart.StatusNoUsage" xml:space="preserve"><value>Ignorado às {0}: dados de uso indisponíveis</value></data>
+  <data name="WindowStart.StatusNoCli" xml:space="preserve"><value>Falha ao iniciar às {0}: CLI codex não encontrada</value></data>
+  <data name="WindowStart.StatusTimedOut" xml:space="preserve"><value>Tempo esgotado ao iniciar às {0}</value></data>
+  <data name="WindowStart.StatusFailed" xml:space="preserve"><value>Falha ao iniciar a janela às {0}</value></data>
+  <data name="Ui.TabDisplay" xml:space="preserve"><value>Tela</value></data>
+  <data name="Ui.TabAutomation" xml:space="preserve"><value>Automação</value></data>
+  <data name="WindowStart.ModelPlaceholder" xml:space="preserve"><value>Padrão da CLI</value></data>
+  <data name="WindowStart.ModelTooltip" xml:space="preserve"><value>Modelo para o prompt de início da janela; deixe vazio para usar o padrão da CLI do Codex.</value></data>
+  <data name="AutoSend.AllChats" xml:space="preserve"><value>Enviar em cada chat com um prompt digitado</value></data>
+  <data name="AutoSend.AllChatsTooltip" xml:space="preserve"><value>Na redefinição, percorre os chats da barra lateral e envia cada prompt digitado (automação por teclado, sem cliques de mouse) e volta ao chat aberto.</value></data>
+  <data name="AutoSend.StatusSentAll" xml:space="preserve"><value>Envio automático: prompts enviados às {0} ({1} chats)</value></data>
 </root>

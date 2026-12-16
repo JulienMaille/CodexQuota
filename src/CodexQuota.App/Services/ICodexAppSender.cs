@@ -39,6 +39,14 @@ public interface ICodexAppSender
     SendPromptResult TrySend(out string detail);
 
     /// <summary>
+    /// Sends the typed prompt in the currently open chat, or — when <paramref name="allChats"/> is
+    /// set — in every sidebar chat that has a typed prompt (switching chats via deeplink/UI
+    /// Automation, never mouse clicks). Counts are aggregate across chats; already-sent chats
+    /// read as empty on a retry sweep, so re-running is idempotent.
+    /// </summary>
+    SendPromptResult TrySendAll(bool allChats, out string detail, out int sentCount, out int skippedEmptyCount, out int failedCount);
+
+    /// <summary>
     /// Dry-run probe: same window/input/button diagnostics as <see cref="TrySend"/> but never
     /// invokes the button and never touches the foreground. Default implementation keeps existing
     /// test fakes compiling; <see cref="CodexAppSender"/> overrides it.

@@ -22,6 +22,8 @@ public interface IAutoSendStore
     long BaselineWeeklyResetAtUtcTicks { get; set; }
     /// <summary>UTC ticks of the session <c>ResetAt</c> the last fire/skip acted on, or 0.</summary>
     long LastFiredResetAtUtcTicks { get; set; }
+    /// <summary>Send in every sidebar chat with a typed prompt, not just the currently open chat.</summary>
+    bool AllChats { get; set; }
 }
 
 /// <summary>Registry-backed <see cref="IAutoSendStore"/> under HKCU\Software\CodexQuota.</summary>
@@ -33,6 +35,7 @@ public sealed class AutoSendSettings : IAutoSendStore
     private const string TargetResetAtValueName = "AutoSendTargetResetAt";
     private const string BaselineWeeklyValueName = "AutoSendBaselineWeeklyResetAt";
     private const string LastFiredValueName = "AutoSendLastFiredResetAt";
+    private const string AllChatsValueName = "AutoSendAllChats";
 
     public bool Armed
     {
@@ -79,6 +82,12 @@ public sealed class AutoSendSettings : IAutoSendStore
     {
         get => ReadLong(LastFiredValueName, 0);
         set => WriteLong(LastFiredValueName, NormalizeTicks(value));
+    }
+
+    public bool AllChats
+    {
+        get => ReadInt(AllChatsValueName, 0) != 0;
+        set => WriteInt(AllChatsValueName, value ? 1 : 0);
     }
 
     /// <summary>P2: corrupt registry values must never crash
