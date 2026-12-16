@@ -52,7 +52,7 @@ public static class WidgetAppearanceSettings
     /// <summary>
     /// Maps the retired "ImminentWindowHours" threshold (0 = always count down, anything else =
     /// show the imminent form) onto the boolean ShowImminentDate toggle; the window itself is now
-    /// fixed at 24 hours. A value already set under the new name wins over the legacy one.
+    /// fixed at 30 minutes. A value already set under the new name wins over the legacy one.
     /// </summary>
     internal static void MigrateImminentWindow(RegistryKey key)
         => RegistrySettings.MigrateValue(key, "ImminentWindowHours", ShowImminentDateValueName, legacy => legacy == 0 ? 0 : 1);
@@ -81,7 +81,7 @@ public static class WidgetAppearanceSettings
         set => WriteBool(ColorCodeTextValueName, value);
     }
 
-    /// <summary>Shows resets within the next 24 hours as an exact local time instead of a countdown.</summary>
+    /// <summary>Shows resets within the next 30 minutes as an exact local time instead of a countdown.</summary>
     public static bool ShowImminentDate
     {
         get => ReadBool(ShowImminentDateValueName, defaultValue: true);

@@ -14,12 +14,12 @@ Fork of [TaskbarQuota](https://github.com/zioder/TaskbarQuota) (MIT), trimmed to
 
 ## Features
 
-- Taskbar tile next to the notification area: remaining quota with progress bar and reset countdown (`6d 22h`), switching to the exact local time when a reset is within 24 hours (toggleable).
+- Taskbar tile next to the notification area: remaining quota with progress bar and reset countdown (`6d 22h`), switching to the exact local time when a reset is within 30 minutes (toggleable).
 - Flyout on click: plan + email, per-meter bars (session, weekly, monthly, model, credits), reset countdowns, credit balance, oldest reset-credit expiry.
 - Profile activity heatmap in the flyout: a GitHub-style grid of daily token squares spanning 22 weeks, with the low-density history filled from local session journals (server data stays authoritative where both exist).
 - Persistent toggles in the flyout (`HKCU\Software\CodexQuota`): icon, progress bars, colored percent (amber at 50% remaining or less, red at 20% or less).
 - Tray menu: Move, Reset position, Refresh, Quit.
-- Auto-send: When the session limit resets the app presses Codex's send button once to submit whatever prompt you already typed in the chat. One-shot: disarms after firing.
+- Auto-send: When the session limit resets the app presses Codex's send button once to submit whatever prompt you already typed in the chat. One-shot: disarms after firing. Transient send failures retry every minute for ~8 min; when Codex's out-of-credits wall is the blocker (it can linger well past the reset), retries extend to ~45 min and the flyout reports the wall instead of "send button not found".
 - Window starter: pick a local time (for example 7:00) and the app sends one short prompt through the Codex CLI to start a fresh 5-hour session window, so the allowance is already running when you begin. Skipped when a window is already active or the weekly limit is exhausted, and each prompt uses a small amount of allowance. Requires the `codex` CLI on `PATH` (or `CODEX_EXECUTABLE`).
 - Auto-starts at logon.
 

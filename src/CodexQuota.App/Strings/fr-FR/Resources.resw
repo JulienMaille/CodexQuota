@@ -36,7 +36,7 @@
   <data name="Ui.CriticalTooltip" xml:space="preserve"><value>Critique (rouge) sous ce pourcentage restant</value></data>
   <data name="Ui.WorkdayHoursTooltip" xml:space="preserve"><value>Heures de codage supposées par journée de quota de 24 h</value></data>
   <data name="Ui.AppearanceImminentTime" xml:space="preserve"><value>Heure exacte</value></data>
-  <data name="Ui.ImminentTimeTooltip" xml:space="preserve"><value>Moins de 24 h avant une réinitialisation, affiche l'heure locale exacte au lieu du compte à rebours</value></data>
+  <data name="Ui.ImminentTimeTooltip" xml:space="preserve"><value>Moins de 30 min avant une réinitialisation, affiche l'heure locale exacte au lieu du compte à rebours</value></data>
   <data name="Labels.Session" xml:space="preserve"><value>Session</value></data>
   <data name="Labels.Weekly" xml:space="preserve"><value>Hebdo</value></data>
   <data name="Labels.Monthly" xml:space="preserve"><value>Mensuel</value></data>
@@ -78,14 +78,16 @@
   <data name="AutoSend.StatusSkippedWeekly" xml:space="preserve"><value>Envoi auto ignoré à {0}: le quota hebdo a aussi été réinitialisé</value></data>
   <data name="AutoSend.StatusEmptyPrompt" xml:space="preserve"><value>Envoi auto ignoré à {0}: la saisie du chat était vide</value></data>
   <data name="AutoSend.StatusNoWindow" xml:space="preserve"><value>Envoi auto échoué à {0}: fenêtre Codex introuvable</value></data>
-  <data name="AutoSend.StatusNoButton" xml:space="preserve"><value>Envoi auto échoué à {0}: bouton d’envoi introuvable</value></data>
+  <data name="AutoSend.StatusNoButton" xml:space="preserve"><value>Envoi auto échoué à {0}: bouton d'envoi introuvable</value></data>
+  <data name="AutoSend.StatusQuotaBlocked" xml:space="preserve"><value>Envoi auto arrêté à {0} : Codex n'a plus de crédits</value></data>
   <data name="AutoSend.StatusFailed" xml:space="preserve"><value>Envoi auto échoué à {0}</value></data>
   <data name="AutoSend.StatusNoReset" xml:space="preserve"><value>Envoi auto arrêté à {0}: aucune réinitialisation observée</value></data>
   <data name="AutoSend.StatusArmRejected" xml:space="preserve"><value>Impossible d’armer l’envoi auto : aucune heure de réinitialisation de session n’est encore disponible</value></data>
   <data name="AutoSend.Test" xml:space="preserve"><value>Tester</value></data>
   <data name="AutoSend.Testing" xml:space="preserve"><value>Test…</value></data>
   <data name="AutoSend.TestFound" xml:space="preserve"><value>Bouton d’envoi trouvé dans '{0}'</value></data>
-  <data name="AutoSend.TestNotFound" xml:space="preserve"><value>Bouton d’envoi non détecté</value></data>
+  <data name="AutoSend.TestNotFound" xml:space="preserve"><value>Bouton d'envoi non détecté</value></data>
+  <data name="AutoSend.TestQuotaBlocked" xml:space="preserve"><value>Codex n'a plus de crédits — l'envoi reste bloqué jusqu'à la réinitialisation du quota</value></data>
   <data name="Codex.NotRunning" xml:space="preserve"><value>Codex n’est pas en cours d’exécution</value></data>
   <data name="Codex.NotRunningDetail" xml:space="preserve"><value>Ouvrez l’application Codex pour que l’envoi auto appuie sur Envoyer à la prochaine réinitialisation.</value></data>
   <data name="WindowStart.Enable" xml:space="preserve"><value>Démarrer une fenêtre de 5 h chaque jour à</value></data>

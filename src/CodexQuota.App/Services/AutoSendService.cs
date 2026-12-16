@@ -23,6 +23,8 @@ public enum AutoSendOutcome
     EmptyPrompt,
     NoWindow,
     ButtonNotFound,
+    /// <summary>Codex's out-of-credits / usage wall kept Send disabled; retryable through the reset.</summary>
+    QuotaBlocked,
     SendFailed,
     /// <summary>The reset time passed but no fresh snapshot ever showed the session reset.</summary>
     ResetNotObserved,
@@ -92,6 +94,11 @@ public sealed class AutoSendService
     private static readonly TimeSpan SendRetryDelay = TimeSpan.FromMinutes(1);
     // Covers ~8 min of stubborn disabled-button on the same 1-min spacing.
     private const int MaxSendAttempts = 8;
+    // The workspace-credit wall can linger far past the session reset (observed: still blocking
+    // submit ~1 h after it, then clearing), so once a fire has seen QuotaBlocked the whole fire
+    // keeps the 1-min retry cadence for ~45 min before going terminal. Each retry restores the
+    // previous foreground, so the cost is a brief window flash, not a focus steal.
+    private const int MaxQuotaSendAttempts = 45;
 
     private readonly object _gate = new();
     private readonly ICodexAppSender _sender;
@@ -111,6 +118,7 @@ public sealed class AutoSendService
     private int _sendAttempts;
     private int _sentCount;
     private bool _allChats;
+    private bool _sawQuotaBlocked;
     private AutoSendOutcome _outcome;
     private DateTimeOffset? _outcomeAt;
     private string? _outcomeDetail;
@@ -304,6 +312,7 @@ public sealed class AutoSendService
             _confirmAttempts = 0;
             _sendAttempts = 0;
             _sentCount = 0;
+            _sawQuotaBlocked = false;
             _fireClaimed = false;
             _outcome = AutoSendOutcome.None;
             _outcomeAt = null;
@@ -559,6 +568,7 @@ public sealed class AutoSendService
             SendPromptResult.EmptyPrompt => AutoSendOutcome.EmptyPrompt,
             SendPromptResult.NoWindow => AutoSendOutcome.NoWindow,
             SendPromptResult.ButtonNotFound => AutoSendOutcome.ButtonNotFound,
+            SendPromptResult.QuotaBlocked => AutoSendOutcome.QuotaBlocked,
             _ => AutoSendOutcome.SendFailed,
         };
 
@@ -580,13 +590,21 @@ public sealed class AutoSendService
             if (sentCount > 0)
                 outcome = AutoSendOutcome.Sent;
         }
+        else if (outcome == AutoSendOutcome.Sent)
+        {
+            lock (_gate)
+            {
+                _sendAttempts = 0;
+                _sawQuotaBlocked = false;
+            }
+        }
 
         Log.Information($"Auto-send finished: {outcome} ({detail})");
         FinishLocked(outcome, detail);
     }
 
     private static bool IsRetryableSendOutcome(AutoSendOutcome outcome)
-        => outcome is AutoSendOutcome.NoWindow or AutoSendOutcome.ButtonNotFound or AutoSendOutcome.SendFailed;
+        => outcome is AutoSendOutcome.NoWindow or AutoSendOutcome.ButtonNotFound or AutoSendOutcome.QuotaBlocked or AutoSendOutcome.SendFailed;
 
     /// <summary>Re-arms for a send retry when attempts remain. Returns false when the budget is
     /// exhausted (caller finishes terminally). A Disarm during the wait cancels the timer; the
@@ -594,13 +612,20 @@ public sealed class AutoSendService
     private bool TryScheduleSendRetry(AutoSendOutcome outcome, string? detail)
     {
         int attempt;
+        int budget;
         lock (_gate)
         {
             if (_state != AutoSendState.Confirming)
                 return true; // stood down (Disarm/Finish revoked the fire); nothing more to do
 
             _sendAttempts++;
-            if (_sendAttempts >= MaxSendAttempts)
+            if (outcome == AutoSendOutcome.QuotaBlocked)
+                _sawQuotaBlocked = true;
+
+            // One quota-blocked attempt extends the whole fire's budget: the credit wall clears
+            // on its own schedule, unrelated to the ~8-min button warm-up window.
+            budget = _sawQuotaBlocked ? MaxQuotaSendAttempts : MaxSendAttempts;
+            if (_sendAttempts >= budget)
                 return false;
 
             attempt = _sendAttempts;
@@ -608,7 +633,7 @@ public sealed class AutoSendService
             _fireClaimed = false;
         }
 
-        Log.Information($"Auto-send: send failed ({outcome}), retrying in 1 min (attempt {attempt}/{MaxSendAttempts})");
+        Log.Information($"Auto-send: send failed ({outcome}), retrying in 1 min (attempt {attempt}/{budget})");
         // The existing min-delay floor handles the already-passed target (target+grace < now).
         RescheduleTrigger(minDelay: SendRetryDelay);
         PublishStatus();

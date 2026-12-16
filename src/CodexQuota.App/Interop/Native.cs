@@ -118,6 +118,8 @@ namespace CodexQuota.Interop
         [DllImport("user32.dll", SetLastError = true)]
         public static extern IntPtr GetForegroundWindow();
 
+        public const byte VK_RETURN = 0x0D;
+
         [DllImport("user32.dll", SetLastError = true)]
         public static extern bool SetForegroundWindow([In] IntPtr hWnd);
 
@@ -129,12 +131,37 @@ namespace CodexQuota.Interop
 
         public const int SW_MINIMIZE = 6;
         public const int SW_RESTORE = 9;
+        public const int SW_SHOW = 5;
 
         [DllImport("user32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool ShowWindow([In] IntPtr hWnd, int nCmdShow);
 
         public static bool ShowWindowMinimized(IntPtr hWnd) => ShowWindow(hWnd, SW_MINIMIZE);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool BringWindowToTop([In] IntPtr hWnd);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool ShowWindowAsync([In] IntPtr hWnd, int nCmdShow);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool AllowSetForegroundWindow(uint dwProcessId);
+
+        public const uint ASFW_ANY = 0xFFFFFFFF;
+
+        [DllImport("user32.dll")]
+        public static extern void SwitchToThisWindow(IntPtr hWnd, bool fAltTab);
+
+        public const uint WM_KEYDOWN = 0x0100;
+        public const uint WM_KEYUP = 0x0101;
+
+        [DllImport("user32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
 
         [DllImport("user32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]

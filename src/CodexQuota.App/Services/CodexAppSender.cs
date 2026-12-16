@@ -46,6 +46,11 @@ public sealed class CodexAppSender : ICodexAppSender
 
     private const int ButtonNameCap = 20;
     private const int ForegroundRealizeDelayMs = 800;
+    // Enter-key fallback timings: focus settle after SetFocus, key down→up hold, and the wait
+    // before re-reading the composer to confirm the prompt was consumed.
+    private const int EnterFocusSettleDelayMs = 200;
+    private const int EnterKeyHoldMs = 50;
+    private const int EnterVerifyDelayMs = 600;
     // P2: cap per-control text reads — the content-vs-empty decision only needs a prefix, and a
     // full GetText(-1) over a history Document can pull megabytes on every poll.
     private const int MaxInputTextChars = 4096;
@@ -88,6 +93,9 @@ public sealed class CodexAppSender : ICodexAppSender
 
             bool sawEmptyPrompt = false;
             bool sawNonEmptyWindow = false;
+            bool sawQuotaWall = false;
+            IntPtr contentHwnd = IntPtr.Zero; // first window with typed content: Enter-fallback target
+            string contentTitle = string.Empty;
             var perWindowDiagnostics = new List<string>(candidates.Count);
             IntPtr bestHwnd = IntPtr.Zero;
             string bestTitle = string.Empty;
@@ -101,6 +109,7 @@ public sealed class CodexAppSender : ICodexAppSender
                 perWindowDiagnostics.Add(probe.Diag);
                 if (!probe.HasElement)
                     continue;
+                sawQuotaWall |= probe.QuotaBlocked;
 
                 // Never send an empty prompt: if we can see edit/document inputs and all of them are
                 // blank, skip invoking from this window (but keep trying other windows that may hold
@@ -109,7 +118,14 @@ public sealed class CodexAppSender : ICodexAppSender
                 if (probe.InputsEmpty != false)
                     sawEmptyPrompt = true;
                 else
+                {
                     sawNonEmptyWindow = true;
+                    if (contentHwnd == IntPtr.Zero)
+                    {
+                        contentHwnd = hwnd;
+                        contentTitle = title;
+                    }
+                }
 
                 // P2: prefer the exact-title (i==0, post-rank) window for the collapsed-tree retry;
                 // the fewest-buttons heuristic only applies to the retry path and must not prefer a
@@ -206,9 +222,11 @@ public sealed class CodexAppSender : ICodexAppSender
             // fewest-buttons tracking above is only a tiebreak signal for this retry path; the
             // exact-title window stays preferred when counts tie or the tree is collapsed.
             string retryNote = string.Empty;
+            bool retrySawContent = false;
             if (bestHwnd != IntPtr.Zero && TreeLooksCollapsed(bestButtonNames))
             {
-                retryNote = RetryWithForegroundRealization(bestHwnd, bestTitle, dumpTree, out var retryResult, out var retryDetail);
+                retryNote = RetryWithForegroundRealization(bestHwnd, bestTitle, dumpTree, out var retryResult, out var retryDetail, out retrySawContent, out bool retryQuotaBlocked);
+                sawQuotaWall |= retryQuotaBlocked;
                 if (retryResult == SendPromptResult.Sent)
                     return SendPromptResult.Sent;
                 if (retryResult == SendPromptResult.EmptyPrompt)
@@ -222,6 +240,37 @@ public sealed class CodexAppSender : ICodexAppSender
                     return SendPromptResult.Failed;
                 }
                 // ButtonNotFound after retry falls through to the aggregate detail below.
+
+                // The collapsed tree hid the inputs from the fast-path probe; the retry just read
+                // typed content after realizing it — that window becomes the Enter-fallback target
+                // and must not hit the all-empty check below.
+                if (retrySawContent && contentHwnd == IntPtr.Zero)
+                {
+                    sawNonEmptyWindow = true;
+                    contentHwnd = bestHwnd;
+                    contentTitle = bestTitle;
+                }
+            }
+
+            // Enter-key fallback (last resort): a window holds a typed prompt but no Send button
+            // could be invoked — disabled by stale client state (the observed lingering
+            // out-of-credits banner after the quota already reset), Invoke-less, or the locator
+            // found nothing. Mirrors the collapsed-tree retry's single foreground steal, but
+            // verifies focus sits on a composer control of the target process before injecting a
+            // key, and re-reads the composer afterwards to confirm the prompt was consumed.
+            string enterNote = string.Empty;
+            if (contentHwnd != IntPtr.Zero)
+            {
+                enterNote = EnterKeyFallback(contentHwnd, contentTitle, out var enterResult, out var enterDetail);
+                if (enterResult == SendPromptResult.Sent)
+                    return SendPromptResult.Sent;
+                if (enterResult == SendPromptResult.EmptyPrompt)
+                {
+                    detail = enterDetail;
+                    return SendPromptResult.EmptyPrompt;
+                }
+                // ButtonNotFound (focus verification failed, Enter rejected, …) stays retryable
+                // and falls through to the aggregate detail below.
             }
 
             if (sawEmptyPrompt && !sawNonEmptyWindow)
@@ -232,7 +281,16 @@ public sealed class CodexAppSender : ICodexAppSender
                 return SendPromptResult.EmptyPrompt;
             }
 
-            detail = $"send button not found in Codex UI tree (windows={candidates.Count}; {string.Join("; ", perWindowDiagnostics)}{retryNote})";
+            if (sawQuotaWall)
+            {
+                // The new Codex client disables Send behind an out-of-credits/usage wall. That is a
+                // real, self-clearing block (quota reset) — not a locator regression — so it gets
+                // its own outcome and stays retryable instead of reading as "button not found".
+                detail = $"send disabled: Codex is out of credits / usage (windows={candidates.Count}; {string.Join("; ", perWindowDiagnostics)}{retryNote}{enterNote})";
+                return SendPromptResult.QuotaBlocked;
+            }
+
+            detail = $"send button not found in Codex UI tree (windows={candidates.Count}; {string.Join("; ", perWindowDiagnostics)}{retryNote}{enterNote})";
             return SendPromptResult.ButtonNotFound;
         }
         catch (Exception ex)
@@ -1335,6 +1393,9 @@ public sealed class CodexAppSender : ICodexAppSender
 
             bool sawEmptyPrompt = false;
             bool sawNonEmptyWindow = false;
+            bool sawQuotaWall = false;
+            string quotaWindowTitle = string.Empty;
+            string quotaFirstDisabled = string.Empty;
             var perWindowDiagnostics = new List<string>(candidates.Count);
             bool bestProbed = false;
             string bestTitle = string.Empty;
@@ -1347,6 +1408,13 @@ public sealed class CodexAppSender : ICodexAppSender
                 perWindowDiagnostics.Add(probe.Diag);
                 if (!probe.HasElement)
                     continue;
+
+                if (probe.QuotaBlocked)
+                {
+                    sawQuotaWall = true;
+                    if (string.IsNullOrEmpty(quotaWindowTitle))
+                        quotaWindowTitle = title;
+                }
 
                 // Same empty-prompt guard as a real send: report whether this window holds typed
                 // content, an empty input, or inputs we cannot read (unknown blocks like empty).
@@ -1407,9 +1475,24 @@ public sealed class CodexAppSender : ICodexAppSender
                     }
 
                     if (disabledHere > 0)
+                    {
+                        if (string.IsNullOrEmpty(quotaFirstDisabled))
+                            quotaFirstDisabled = firstDisabledName;
                         perWindowDiagnostics.Add($"win{i} hwnd=0x{hwnd.ToInt64():X} title='{title}' note: found {detectCandidates.Count} send candidate(s) but disabled (first: '{firstDisabledName}' {firstDisabledReason})");
+                    }
                     continue;
                 }
+            }
+
+            if (sawQuotaWall)
+            {
+                // The composer is walled off by Codex's out-of-credits/usage state. Probed here so
+                // the Test button explains the real blocker instead of "send button not detected".
+                string disabledNote = string.IsNullOrEmpty(quotaFirstDisabled)
+                    ? "no actionable send button"
+                    : $"send button '{quotaFirstDisabled}' is disabled";
+                detail = $"{disabledNote}: Codex is out of credits / usage on '{quotaWindowTitle}' (windows={candidates.Count}; {string.Join("; ", perWindowDiagnostics)})";
+                return SendButtonProbeResult.QuotaBlocked;
             }
 
             if (sawEmptyPrompt && !sawNonEmptyWindow)
@@ -1506,6 +1589,7 @@ public sealed class CodexAppSender : ICodexAppSender
         public int TotalButtons { get; init; }
         public string CountText { get; init; }
         public string InputState { get; init; }
+        public bool QuotaBlocked { get; init; }
         public string Diag { get; init; }
     }
 
@@ -1518,6 +1602,7 @@ public sealed class CodexAppSender : ICodexAppSender
             TotalButtons = int.MaxValue,
             CountText = FormatButtonCount(int.MaxValue),
             InputState = string.Empty,
+            QuotaBlocked = false,
             Diag = $"win{index} hwnd=0x{hwnd.ToInt64():X} title='{title}' {tail}",
         };
 
@@ -1572,6 +1657,8 @@ public sealed class CodexAppSender : ICodexAppSender
 
         string countText = FormatButtonCount(totalButtons);
         string inputState = InputStateText(inputsEmpty);
+        bool quotaBlocked = false;
+        try { quotaBlocked = HasQuotaWall(root); } catch { /* best effort */ }
         return new WindowProbe
         {
             HasElement = true,
@@ -1582,6 +1669,7 @@ public sealed class CodexAppSender : ICodexAppSender
             TotalButtons = totalButtons,
             CountText = countText,
             InputState = inputState,
+            QuotaBlocked = quotaBlocked,
             Diag = FormatDiag(hwnd, title, index, countText, buttonNames, includeInputState ? inputState : null),
         };
     }
@@ -1705,12 +1793,16 @@ public sealed class CodexAppSender : ICodexAppSender
     }
 
     /// <summary>Realizes a collapsed Chromium tree: restore if minimized, foreground once,
-    /// re-query the Send button a single time, then restore the previous foreground window.</summary>
+    /// re-query the Send button a single time, then restore the previous foreground window.
+    /// <paramref name="sawContent"/> reports that the realized tree showed a typed prompt (so the
+    /// caller's Enter fallback has a target even when the fast-path probe saw only a collapsed tree).</summary>
     private string RetryWithForegroundRealization(
-        IntPtr hwnd, string title, bool dumpTree, out SendPromptResult result, out string detail)
+        IntPtr hwnd, string title, bool dumpTree, out SendPromptResult result, out string detail, out bool sawContent, out bool quotaBlocked)
     {
         result = SendPromptResult.ButtonNotFound;
         detail = string.Empty;
+        sawContent = false;
+        quotaBlocked = false;
         IntPtr previousForeground = IntPtr.Zero;
         try
         {
@@ -1733,7 +1825,7 @@ public sealed class CodexAppSender : ICodexAppSender
                 Log.Debug($"Codex auto-send: restore check failed for '{title}': {ex.Message}");
             }
 
-            BringToFront(hwnd);
+            BringToFront(hwnd, title);
             Thread.Sleep(ForegroundRealizeDelayMs);
 
             IUIAutomationElement? root;
@@ -1751,6 +1843,8 @@ public sealed class CodexAppSender : ICodexAppSender
             if (root is null)
                 return $"; collapsed-tree retry on '{title}': no automation element";
 
+            try { quotaBlocked = HasQuotaWall(root); } catch { /* best effort */ }
+
             if (dumpTree)
             {
                 try { DumpTree(root); } catch { /* best effort */ }
@@ -1766,6 +1860,8 @@ public sealed class CodexAppSender : ICodexAppSender
                 detail = "chat input is empty";
                 return $"; collapsed-tree retry on '{title}': input empty";
             }
+
+            sawContent = true; // realized tree holds a typed prompt: eligible for the Enter fallback.
 
             var retryButtons = FindSendButtons(root, out var buttonNames, out int totalButtons);
             string names = buttonNames.Count == 0
@@ -1870,58 +1966,400 @@ public sealed class CodexAppSender : ICodexAppSender
         }
     }
 
-    private static void BringToFront(IntPtr hwnd)
+    /// <summary>
+    /// Enter-key fallback (last resort): a window holds a typed prompt but no Send button could be
+    /// invoked — disabled by stale client state (the observed lingering out-of-credits banner
+    /// after the quota had already reset), Invoke-less, or simply not located. Mirrors the
+    /// collapsed-tree retry's single foreground steal: foreground the window, focus the composer,
+    /// and only inject Enter after verifying the focused element really is that composer inside
+    /// the target process (runtime id, else same-name composer input in the same pid) — a key must
+    /// never land on an unconfirmed control. Afterwards the composer is re-read: consumed → Sent,
+    /// still holding the prompt → retryable ButtonNotFound (a retry that races a successful send
+    /// sees an empty composer and finishes as EmptyPrompt, so no double-send).
+    /// </summary>
+    private string EnterKeyFallback(
+        IntPtr hwnd, string title, out SendPromptResult result, out string detail)
     {
+        result = SendPromptResult.ButtonNotFound;
+        detail = string.Empty;
+        IntPtr previousForeground = IntPtr.Zero;
+        try { previousForeground = User32.GetForegroundWindow(); }
+        catch { /* best effort */ }
+
+        bool wasIconic = false;
         try
         {
-            if (User32.SetForegroundWindow(hwnd))
-                return;
-        }
-        catch { /* fall through to AttachThreadInput trick */ }
+            GetAutomation();
+            User32.GetWindowThreadProcessId(hwnd, out uint pid);
 
-        // Plain SetForegroundWindow fails when called from a background process; attach our input
-        // queue to the foreground window's thread and retry. Callers that need focus-dependent
+            try
+            {
+                wasIconic = User32.IsIconic(hwnd);
+                if (wasIconic && !User32.ShowWindow(hwnd, User32.SW_RESTORE))
+                    Log.Debug($"Codex auto-send: ShowWindow(SW_RESTORE) failed for '{title}'");
+            }
+            catch (Exception ex)
+            {
+                Log.Debug($"Codex auto-send: restore check failed for '{title}': {ex.Message}");
+            }
+
+            BringToFront(hwnd, title);
+            for (int fgAttempt = 0; fgAttempt < 2 && User32.GetForegroundWindow() != hwnd; fgAttempt++)
+            {
+                Thread.Sleep(400);
+                if (User32.GetForegroundWindow() == hwnd)
+                    break;
+                BringToFront(hwnd, title);
+            }
+            Thread.Sleep(ForegroundRealizeDelayMs);
+
+            if (User32.GetForegroundWindow() != hwnd)
+            {
+                // Foreground steal failed (lock screen, elevated foreground owner,
+                // foreground lock timeout). Best-effort background path: focus the
+                // composer via UIA (works without foreground) and PostMessage Enter
+                // straight to the target window — the key can never land elsewhere
+                // because it is never injected into the system input queue.
+                string bgNote = TryBackgroundPostEnter(hwnd, title, out bool bgSent);
+                if (bgSent)
+                    result = SendPromptResult.Sent;
+                return $"; enter-fallback on '{title}': window did not come to foreground (key not pressed via foreground ladder){bgNote}";
+            }
+
+            IUIAutomationElement? root;
+            try { root = GetAutomation().ElementFromHandle(hwnd); }
+            catch (Exception ex) { return $"; enter-fallback on '{title}': no automation element ({ex.Message})"; }
+            if (root is null)
+                return $"; enter-fallback on '{title}': no automation element";
+
+            IUIAutomationElement? composer = null;
+            try { composer = FindComposerWithContent(root); }
+            catch { composer = null; } // P0: unreadable content blocks like empty — never send.
+            if (composer is null)
+            {
+                result = SendPromptResult.EmptyPrompt;
+                detail = "chat input is empty";
+                return $"; enter-fallback on '{title}': input empty";
+            }
+
+            try { composer.SetFocus(); }
+            catch (Exception ex) { return $"; enter-fallback on '{title}': SetFocus failed ({ex.Message})"; }
+            Thread.Sleep(EnterFocusSettleDelayMs);
+
+            // P0: confirm focus landed on the composer in the target process before injecting a
+            // key — an Enter into an unconfirmed control (sidebar search, another app) could
+            // trigger an unrelated action.
+            bool focusOk = false;
+            string focusWhy = "unknown";
+            try
+            {
+                var focused = GetAutomation().GetFocusedElement();
+                if (focused is null)
+                    focusWhy = "no focused element";
+                else if (SameRuntimeId(composer.GetRuntimeId(), focused.GetRuntimeId()))
+                {
+                    focusOk = true;
+                    focusWhy = "runtime id matched";
+                }
+                else
+                {
+                    focusWhy = $"focused '{SafeName(focused)}'";
+                    focusOk = IsComposerInput(focused)
+                        && focused.CurrentProcessId == pid
+                        && string.Equals(SafeName(focused), SafeName(composer), StringComparison.Ordinal);
+                }
+            }
+            catch (Exception ex) { focusWhy = ex.Message; }
+
+            if (!focusOk)
+                return $"; enter-fallback on '{title}': focus verification failed ({focusWhy}), key not pressed";
+
+            if (User32.GetForegroundWindow() != hwnd)
+                return $"; enter-fallback on '{title}': lost foreground before key press";
+
+            NativeMethods.keybd_event(0x0D, 0, 0, UIntPtr.Zero);
+            Thread.Sleep(EnterKeyHoldMs);
+            NativeMethods.keybd_event(0x0D, 0, 2, UIntPtr.Zero);
+            Log.Information($"Codex auto-send: composer Enter pressed on '{title}' (send button was unusable)");
+            Thread.Sleep(EnterVerifyDelayMs);
+
+            bool? emptyAfter = null;
+            try
+            {
+                var rootAfter = GetAutomation().ElementFromHandle(hwnd);
+                if (rootAfter is not null)
+                    emptyAfter = AreAllInputsEmpty(rootAfter);
+            }
+            catch { /* unverifiable */ }
+
+            if (emptyAfter == true)
+            {
+                result = SendPromptResult.Sent;
+                return $"; enter-fallback on '{title}': sent (composer consumed the prompt)";
+            }
+            if (emptyAfter == false)
+                return $"; enter-fallback on '{title}': Enter pressed but the composer still holds the prompt";
+            return $"; enter-fallback on '{title}': Enter pressed, prompt state unreadable afterwards";
+        }
+        catch (Exception ex)
+        {
+            return $"; enter-fallback on '{title}': {ex.Message}";
+        }
+        finally
+        {
+            // Restore the previous foreground window; never leave focus stolen.
+            if (previousForeground != IntPtr.Zero && previousForeground != hwnd)
+            {
+                try { BringToFront(previousForeground); }
+                catch { /* best effort */ }
+            }
+
+            if (wasIconic)
+            {
+                try { User32.ShowWindowMinimized(hwnd); }
+                catch { /* best effort */ }
+            }
+        }
+    }
+
+    /// <summary>Best-effort background send when the window refuses the foreground:
+    /// UIA-focus the composer (works unfocused) then PostMessage Enter directly to the
+    /// target window. Never touches the system input queue, so the key cannot land
+    /// elsewhere. Returns a diagnostic note for the aggregate detail string.</summary>
+    private string TryBackgroundPostEnter(IntPtr hwnd, string title, out bool sent)
+    {
+        sent = false;
+        try
+        {
+            IUIAutomationElement? root;
+            try { root = GetAutomation().ElementFromHandle(hwnd); }
+            catch (Exception ex) { return $"; background-post on '{title}': no automation element ({ex.Message})"; }
+            if (root is null)
+                return $"; background-post on '{title}': no automation element";
+
+            IUIAutomationElement? composer;
+            try { composer = FindComposerWithContent(root); }
+            catch { composer = null; }
+            if (composer is null)
+                return $"; background-post on '{title}': input empty";
+
+            try { composer.SetFocus(); }
+            catch (Exception ex) { return $"; background-post on '{title}': SetFocus failed ({ex.Message})"; }
+            Thread.Sleep(EnterFocusSettleDelayMs);
+
+            if (!User32.PostMessage(hwnd, User32.WM_KEYDOWN, (IntPtr)User32.VK_RETURN, IntPtr.Zero))
+                return $"; background-post on '{title}': PostMessage KEYDOWN failed err={Marshal.GetLastWin32Error()}";
+            Thread.Sleep(EnterKeyHoldMs);
+            if (!User32.PostMessage(hwnd, User32.WM_KEYUP, (IntPtr)User32.VK_RETURN, IntPtr.Zero))
+                return $"; background-post on '{title}': PostMessage KEYUP failed err={Marshal.GetLastWin32Error()}";
+            Log.Information($"Codex auto-send: background PostMessage Enter sent to '{title}' (no foreground)");
+            Thread.Sleep(EnterVerifyDelayMs);
+
+            bool? emptyAfter = null;
+            try
+            {
+                var rootAfter = GetAutomation().ElementFromHandle(hwnd);
+                if (rootAfter is not null)
+                    emptyAfter = AreAllInputsEmpty(rootAfter);
+            }
+            catch { /* unverifiable */ }
+
+            if (emptyAfter == true)
+            {
+                sent = true;
+                return $"; background-post on '{title}': sent (composer consumed the prompt)";
+            }
+            if (emptyAfter == false)
+                return $"; background-post on '{title}': Enter posted but the composer still holds the prompt";
+            return $"; background-post on '{title}': Enter posted, prompt state unreadable afterwards";
+        }
+        catch (Exception ex)
+        {
+            return $"; background-post on '{title}': {ex.Message}";
+        }
+    }
+
+    private static bool SameRuntimeId(int[]? a, int[]? b)
+    {
+        if (a is null || b is null || a.Length == 0 || a.Length != b.Length)
+            return false;
+        for (int i = 0; i < a.Length; i++)
+        {
+            if (a[i] != b[i])
+                return false;
+        }
+        return true;
+    }
+
+    private static bool BringToFront(IntPtr hwnd, string title)
+    {
+        // Hardened foreground steal: plain SetForegroundWindow routinely fails with
+        // ERROR_ACCESS_DENIED (5) when called from a background process, so walk the
+        // standard escalation ladder and log each step. Returns true when the window
+        // actually owns the foreground; callers must check the return value.
+        string Describe(IntPtr h)
+        {
+            if (h == IntPtr.Zero)
+                return "none";
+            try
+            {
+                var sb = new StringBuilder(256);
+                User32.GetWindowText(h, sb, sb.Capacity);
+                User32.GetWindowThreadProcessId(h, out uint pid);
+                string proc = string.Empty;
+                try
+                {
+                    using var p = System.Diagnostics.Process.GetProcessById((int)pid);
+                    proc = p.ProcessName;
+                }
+                catch { /* exited */ }
+                return $"hwnd=0x{h.ToInt64():X} title='{sb}' pid={pid} proc='{proc}'";
+            }
+            catch
+            {
+                return $"hwnd=0x{h.ToInt64():X}";
+            }
+        }
+
+        // Plain SetForegroundWindow fails when called from a background process; walk the
+        // escalation ladder below and verify the foreground actually moved.
+        try
+        {
+            if (!User32.IsWindow(hwnd))
+            {
+                Log.Debug($"Codex auto-send: BringToFront '{title}': not a window anymore");
+                return false;
+            }
+            if (!User32.IsWindowVisible(hwnd))
+                Log.Debug($"Codex auto-send: BringToFront '{title}': window not visible");
+        }
+        catch { /* best effort */ }
+
+        // Ensure the window is shown (not just restored from iconic): a window that
+        // was minimized-to-tray or hidden behind ShowWindow(SW_HIDE) ignores
+        // SetForegroundWindow until it is shown again.
+        try
+        {
+            bool iconic = false;
+            try { iconic = User32.IsIconic(hwnd); } catch { /* best effort */ }
+            if (iconic)
+            {
+                if (!User32.ShowWindow(hwnd, User32.SW_RESTORE))
+                    Log.Debug($"Codex auto-send: BringToFront '{title}': ShowWindow(SW_RESTORE) failed err={Marshal.GetLastWin32Error()}");
+            }
+            else
+            {
+                User32.ShowWindowAsync(hwnd, User32.SW_SHOW);
+            }
+        }
+        catch { /* best effort */ }
+
+        IntPtr Foreground() { try { return User32.GetForegroundWindow(); } catch { return IntPtr.Zero; } }
+
+        // Step 1: plain SetForegroundWindow.
+        try
+        {
+            if (User32.SetForegroundWindow(hwnd) && Foreground() == hwnd)
+                return true;
+        }
+        catch { /* fall through */ }
+        if (Foreground() == hwnd)
+            return true;
+
+        // Step 2: BringWindowToTop + SetActiveWindow (works when the window is
+        // already in our input queue or the foreground lock has expired).
+        try
+        {
+            User32.BringWindowToTop(hwnd);
+            try { User32.SetActiveWindow(hwnd); } catch { /* best effort */ }
+            if (Foreground() == hwnd)
+                return true;
+        }
+        catch { /* fall through */ }
+
+        // Step 3: AttachThreadInput trick — attach our queue to the foreground and target
+        // threads, retry SetForegroundWindow, always detach. Callers that need focus-dependent
         // activation (the multi-chat sweep) run on a dedicated STA thread: threadpool threads have
         // no input queue to attach, so the trick silently does nothing there.
         try
         {
-            IntPtr foreground = User32.GetForegroundWindow();
+            IntPtr foreground = Foreground();
             uint foregroundThread = foreground != IntPtr.Zero
                 ? User32.GetWindowThreadProcessId(foreground, out _)
                 : 0;
+            uint targetThread = User32.GetWindowThreadProcessId(hwnd, out _);
             uint currentThread = User32.GetCurrentThreadId();
-            bool attached = false;
-            bool shown = false;
+            bool attachedFg = false;
+            bool attachedTarget = false;
             try
             {
                 if (foregroundThread != 0 && foregroundThread != currentThread)
                 {
-                    attached = User32.AttachThreadInput(currentThread, foregroundThread, true);
+                    attachedFg = User32.AttachThreadInput(currentThread, foregroundThread, true);
                 }
-
-                shown = User32.SetForegroundWindow(hwnd);
+                if (targetThread != 0 && targetThread != currentThread && targetThread != foregroundThread)
+                    attachedTarget = User32.AttachThreadInput(currentThread, targetThread, true);
+                User32.SetForegroundWindow(hwnd);
+                User32.BringWindowToTop(hwnd);
             }
             finally
             {
-                if (attached)
+                if (attachedTarget)
+                {
+                    try { User32.AttachThreadInput(currentThread, targetThread, false); }
+                    catch { /* best effort */ }
+                }
+                if (attachedFg)
                 {
                     try { User32.AttachThreadInput(currentThread, foregroundThread, false); }
                     catch { /* best effort */ }
                 }
             }
+            if (Foreground() == hwnd)
+                return true;
+        }
+        catch { /* fall through */ }
 
-            if (!shown)
-            {
-                Log.Warning($"Codex auto-send: BringToFront could not foreground window (attached={attached}, foregroundNow={User32.GetForegroundWindow() == hwnd})");
-            }
-        }
-        catch (Exception ex)
+        // Step 4: AllowSetForegroundWindow(ASFW_ANY) lifts the foreground-lockout
+        // for this call, then retry. Harmless when already allowed.
+        try
         {
-            Log.Warning(ex, "Codex auto-send: BringToFront failed");
+            User32.AllowSetForegroundWindow(User32.ASFW_ANY);
+            User32.SetForegroundWindow(hwnd);
+            if (Foreground() == hwnd)
+                return true;
         }
+        catch { /* fall through */ }
+
+        // Step 5: SwitchToThisWindow ignores much of the lockout (ALT+TAB path).
+        try
+        {
+            User32.SwitchToThisWindow(hwnd, true);
+            if (Foreground() == hwnd)
+                return true;
+        }
+        catch { /* best effort */ }
+
+        int err = Marshal.GetLastWin32Error();
+        Log.Debug($"Codex auto-send: BringToFront '{title}' failed err={err} fg={Describe(Foreground())} target=0x{hwnd.ToInt64():X}");
+        return Foreground() == hwnd;
     }
 
+    private static void BringToFront(IntPtr hwnd)
+        => BringToFront(hwnd, "");
+
     private bool? AreAllInputsEmpty(IUIAutomationElement root)
+        // Content found ⇒ false (non-empty); no readable content (no inputs, no composer, blank
+        // or unreadable values) ⇒ true — total-unknown blocks, never sendable. Exactly the
+        // null-check semantics of FindComposerWithContent.
+        => FindComposerWithContent(root) is null;
+
+    /// <summary>Returns the first enabled, on-screen composer input that holds non-blank text —
+    /// the element to focus before the Enter fallback — or null when nothing sendable is typed.
+    /// Same P0 filter as the empty-guard: only editable composer controls count; read-only
+    /// history Documents, disabled inputs and off-screen phantoms are ignored; unreadable
+    /// content records nothing (blocks).</summary>
+    private IUIAutomationElement? FindComposerWithContent(IUIAutomationElement root)
     {
         // P2: snapshot the cached COM instance so a concurrent ResetAutomation() cannot null it.
         var automation = GetAutomation();
@@ -1930,10 +2368,7 @@ public sealed class CodexAppSender : ICodexAppSender
             automation.CreatePropertyCondition(UIA_PropertyIds.UIA_ControlTypePropertyId, UIA_ControlTypeIds.UIA_DocumentControlTypeId));
         var inputs = root.FindAll(TreeScope.TreeScope_Descendants, condition);
         if (inputs is null || inputs.Length == 0)
-            return true; // P0: total failure (no readable composer input) blocks, never sendable.
-
-        bool sawComposer = false;
-        bool sawInputWithContent = false;
+            return null; // P0: total failure (no readable composer input) blocks, never sendable.
 
         for (int i = 0; i < inputs.Length; i++)
         {
@@ -1944,7 +2379,6 @@ public sealed class CodexAppSender : ICodexAppSender
             // conversation history, not a typed prompt.
             if (!IsComposerInput(input))
                 continue;
-            sawComposer = true;
 
             string? text = null;
 
@@ -1956,35 +2390,27 @@ public sealed class CodexAppSender : ICodexAppSender
                         continue; // read-only: history, not the composer.
                     text = CapText(value.CurrentValue);
                 }
-                catch { continue; } // unreadable: records no content, so the tail below blocks.
+                catch { continue; } // unreadable: records no content, so the read below blocks.
             }
             else if (input.GetCurrentPattern(UIA_PatternIds.UIA_TextPatternId) is IUIAutomationTextPattern textPattern)
             {
                 // P2: cap the read — the content-vs-empty decision only needs a prefix.
-                try { text = CapText(textPattern.DocumentRange.GetText(MaxInputTextChars)); } catch { continue; } // unreadable: blocks via tail.
+                try { text = CapText(textPattern.DocumentRange.GetText(MaxInputTextChars)); } catch { continue; } // unreadable: blocks.
             }
             else
             {
                 // An input whose content we simply cannot read (rich editors that expose neither
-                // Value nor Text) — records no content, so the tail below blocks.
+                // Value nor Text) — records no content, so the read below blocks.
                 continue;
             }
 
-            // Null (unreadable) or blank reads record no content and block via the tail below;
-            // any typed composer content means there is a prompt to send.
+            // Null (unreadable) or blank reads record no content; any typed composer content
+            // means there is a prompt to send — this is the element the Enter fallback focuses.
             if (!string.IsNullOrWhiteSpace(text))
-            {
-                sawInputWithContent = true;
-            }
+                return input;
         }
 
-        // No composer control found (only history/disabled/offscreen inputs): total-unknown blocks.
-        if (!sawComposer)
-            return true;
-
-        // Empty, unreadable, and total-unknown (no readable composer content) all block —
-        // only recorded content is sendable.
-        return !sawInputWithContent;
+        return null;
     }
 
     /// <summary>P0 composer filter: an input only counts toward the empty-guard when it is enabled
@@ -2163,6 +2589,98 @@ public sealed class CodexAppSender : ICodexAppSender
         catch { reason = "rect unreadable"; return false; }
 
         return true;
+    }
+
+    // Codex walls the composer off while the workspace has no usage left: a visible banner
+    // ("You're out of Codex and Work usage", "Your workspace is out of credits…") plus an
+    // "Add Credits" action, and Send is disabled by design. Reading that state is observation
+    // only — no click, no focus change — and lets the flyout explain the real blocker instead
+    // of reporting a locator regression.
+    private static readonly string[] QuotaWallTextHints =
+    {
+        "out of credits",
+        "out of codex",
+        "add credits to continue",
+        "hit your usage limit",
+        "plus de crédits",
+        "sin créditos",
+        "keine credits",
+        "sem créditos",
+        "non ha più crediti",
+    };
+
+    private static readonly string[] QuotaWallButtonHints =
+    {
+        "add credit",
+        "ajouter des crédits",
+        "créditos",
+        "credits hinzufügen",
+    };
+
+    private bool HasQuotaWall(IUIAutomationElement root)
+    {
+        IUIAutomation automation;
+        try { automation = GetAutomation(); }
+        catch { return false; }
+
+        try
+        {
+            var texts = root.FindAll(
+                TreeScope.TreeScope_Descendants,
+                automation.CreatePropertyCondition(UIA_PropertyIds.UIA_ControlTypePropertyId, UIA_ControlTypeIds.UIA_TextControlTypeId));
+            if (texts is not null)
+            {
+                for (int i = 0; i < texts.Length; i++)
+                {
+                    var text = texts.GetElement(i);
+                    if (IsOnScreen(text) && IsQuotaWallText(SafeName(text)))
+                        return true;
+                }
+            }
+        }
+        catch { /* best effort: a failed scan must not turn into a send result */ }
+
+        try
+        {
+            var buttons = root.FindAll(
+                TreeScope.TreeScope_Descendants,
+                automation.CreatePropertyCondition(UIA_PropertyIds.UIA_ControlTypePropertyId, UIA_ControlTypeIds.UIA_ButtonControlTypeId));
+            if (buttons is not null)
+            {
+                for (int i = 0; i < buttons.Length; i++)
+                {
+                    var button = buttons.GetElement(i);
+                    if (!IsOnScreen(button))
+                        continue;
+                    string name = SafeName(button);
+                    foreach (string hint in QuotaWallButtonHints)
+                    {
+                        if (name.Contains(hint, StringComparison.OrdinalIgnoreCase))
+                            return true;
+                    }
+                }
+            }
+        }
+        catch { /* best effort */ }
+
+        return false;
+    }
+
+    private static bool IsOnScreen(IUIAutomationElement element)
+    {
+        try { return element.CurrentIsOffscreen == 0; } catch { return false; }
+    }
+
+    private static bool IsQuotaWallText(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return false;
+        foreach (string hint in QuotaWallTextHints)
+        {
+            if (name.Contains(hint, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
     }
 
     /// <summary>Composer hint: a send-button id/name tied to the composer ("composer", "prompt",

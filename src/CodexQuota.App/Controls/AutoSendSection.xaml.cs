@@ -101,6 +101,7 @@ public sealed partial class AutoSendSection : UserControl
             AutoSendOutcome.EmptyPrompt => AppStrings.Format("AutoSend.StatusEmptyPrompt", when),
             AutoSendOutcome.NoWindow => AppStrings.Format("AutoSend.StatusNoWindow", when),
             AutoSendOutcome.ButtonNotFound => AppStrings.Format("AutoSend.StatusNoButton", when),
+            AutoSendOutcome.QuotaBlocked => AppStrings.Format("AutoSend.StatusQuotaBlocked", when),
             AutoSendOutcome.SendFailed => AppStrings.Format("AutoSend.StatusFailed", when),
             AutoSendOutcome.ResetNotObserved => AppStrings.Format("AutoSend.StatusNoReset", when),
             AutoSendOutcome.ArmRejected => AppStrings.Get("AutoSend.StatusArmRejected"),
@@ -205,10 +206,13 @@ public sealed partial class AutoSendSection : UserControl
             {
                 SendButtonProbeResult.NoWindow => AppStrings.Format("AutoSend.StatusNoWindow", now),
                 SendButtonProbeResult.EmptyPrompt => AppStrings.Format("AutoSend.StatusEmptyPrompt", now),
+                SendButtonProbeResult.QuotaBlocked => AppStrings.Get("AutoSend.TestQuotaBlocked"),
                 SendButtonProbeResult.Failed => AppStrings.Format("AutoSend.StatusFailed", now),
                 _ => AppStrings.Get("AutoSend.TestNotFound"),
             };
-            StatusText.Foreground = LookupBrush("TextFillColorSecondaryBrush") ?? StatusText.Foreground;
+            StatusText.Foreground = result == SendButtonProbeResult.QuotaBlocked
+                ? LookupBrush("SystemFillColorCautionBrush") ?? LookupBrush("TextFillColorSecondaryBrush") ?? StatusText.Foreground
+                : LookupBrush("TextFillColorSecondaryBrush") ?? StatusText.Foreground;
         }
 
         ToolTipService.SetToolTip(StatusText, string.IsNullOrEmpty(detail) ? null : detail);

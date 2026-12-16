@@ -1143,7 +1143,7 @@ namespace CodexQuota.Controls
 
         /// <summary>
         /// Reset text for the tile: the absolute local date when the reset is about to expire (within
-        /// 24h), otherwise the countdown ("6d 23h"). Shared by rendering and width measurement so the
+        /// 30 min), otherwise the countdown ("6d 23h"). Shared by rendering and width measurement so the
         /// tile never clips the date form. Parens were dropped: the imminent date is already drawn in
         /// the accent color, and the countdown reads fine bare.
         /// </summary>

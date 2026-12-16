@@ -105,14 +105,14 @@ public class QuotaDisplayTests
     public void ResetBeyondTheWindowShowsCountdown()
     {
         var now = new DateTimeOffset(2026, 8, 6, 12, 0, 0, TimeSpan.Zero);
-        Assert.False(ResetDateDisplay.IsImminent(now.AddHours(24).AddMinutes(1), now, TimeSpan.FromHours(24)));
+        Assert.False(ResetDateDisplay.IsImminent(now.AddMinutes(30).AddMinutes(1), now, TimeSpan.FromMinutes(30)));
     }
 
     [Fact]
     public void ResetInsideTheImminentWindowShowsTheDate()
     {
         var now = new DateTimeOffset(2026, 8, 6, 12, 0, 0, TimeSpan.Zero);
-        Assert.True(ResetDateDisplay.IsImminent(now.AddHours(23), now, TimeSpan.FromHours(24)));
+        Assert.True(ResetDateDisplay.IsImminent(now.AddMinutes(29), now, TimeSpan.FromMinutes(30)));
     }
 
     [Fact]
@@ -145,7 +145,7 @@ public class QuotaDisplayTests
             CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
             var offset = TimeZoneInfo.Local.GetUtcOffset(new DateTime(2026, 8, 6));
             var when = new DateTimeOffset(2026, 8, 6, 21, 28, 0, offset);
-            // Inside the 24-hour imminent window only the clock time is shown; the day is redundant.
+            // Inside the 30-minute imminent window only the clock time is shown; the day is redundant.
             Assert.Equal("21:28", ResetDateDisplay.FormatLocalTime(when));
         }
         finally
@@ -155,15 +155,15 @@ public class QuotaDisplayTests
     }
 
     [Fact]
-    public void ImminentWindowIsFixedAt24HoursWhileEnabled()
+    public void ImminentWindowIsFixedAt30MinutesWhileEnabled()
     {
         var now = new DateTimeOffset(2026, 8, 6, 12, 0, 0, TimeSpan.Zero);
         bool enabled = WidgetAppearanceSettings.ShowImminentDate;
         try
         {
             WidgetAppearanceSettings.ShowImminentDate = true;
-            Assert.True(ResetDateDisplay.IsImminent(now.AddHours(24), now));
-            Assert.False(ResetDateDisplay.IsImminent(now.AddHours(24).AddMinutes(1), now));
+            Assert.True(ResetDateDisplay.IsImminent(now.AddMinutes(30), now));
+            Assert.False(ResetDateDisplay.IsImminent(now.AddMinutes(30).AddSeconds(1), now));
 
             WidgetAppearanceSettings.ShowImminentDate = false;
             Assert.Equal(TimeSpan.Zero, ResetDateDisplay.ImminentWindow);

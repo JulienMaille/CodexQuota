@@ -46,13 +46,14 @@ public static class QuotaDisplay
 /// <summary>
 /// Decides whether a reset countdown is close enough that the tile should show the concrete local
 /// time instead of "23h". A single on/off toggle in the flyout settings; while enabled the window
-/// is fixed at 24 hours, so a bare clock time is unambiguous.
+/// is fixed at 30 minutes, so a bare clock time is unambiguous (session windows are hours long,
+/// so a 24-hour window painted nearly every session reset as an accent-colored clock time).
 /// </summary>
 public static class ResetDateDisplay
 {
     /// <summary>Resets closer than this render as a local time while the toggle is on; zero keeps
     /// every reset as a countdown.</summary>
-    public static TimeSpan ImminentWindow => WidgetAppearanceSettings.ShowImminentDate ? TimeSpan.FromHours(24) : TimeSpan.Zero;
+    public static TimeSpan ImminentWindow => WidgetAppearanceSettings.ShowImminentDate ? TimeSpan.FromMinutes(30) : TimeSpan.Zero;
 
     /// <summary>True when <paramref name="resetAt"/> is in the future and within the imminent window.
     /// Pass an explicit <paramref name="window"/> to bypass the persisted setting (deterministic tests).</summary>
@@ -60,7 +61,7 @@ public static class ResetDateDisplay
         => resetAt is { } when && when > now && when - now <= (window ?? ImminentWindow);
 
     /// <summary>Local clock time in the user's UI culture, e.g. "21:28" or "9:28 PM". The day is
-    /// deliberately omitted: inside the 24-hour imminent window the clock alone identifies it.</summary>
+    /// deliberately omitted: inside the 30-minute imminent window the clock alone identifies it.</summary>
     public static string FormatLocalTime(DateTimeOffset when)
         => when.ToLocalTime().ToString("t", CultureInfo.CurrentUICulture);
 }

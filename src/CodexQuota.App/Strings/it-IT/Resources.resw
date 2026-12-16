@@ -36,7 +36,7 @@
   <data name="Ui.CriticalTooltip" xml:space="preserve"><value>Critico (rosso) sotto questa percentuale rimanente</value></data>
   <data name="Ui.WorkdayHoursTooltip" xml:space="preserve"><value>Ore di programmazione previste per ogni giornata di quota di 24 ore</value></data>
   <data name="Ui.AppearanceImminentTime" xml:space="preserve"><value>Ora esatta</value></data>
-  <data name="Ui.ImminentTimeTooltip" xml:space="preserve"><value>Meno di 24 ore prima di un reset, mostra l'ora locale esatta invece del conto alla rovescia</value></data>
+  <data name="Ui.ImminentTimeTooltip" xml:space="preserve"><value>Meno di 30 minuti prima di un reset, mostra l'ora locale esatta invece del conto alla rovescia</value></data>
   <data name="Labels.Session" xml:space="preserve"><value>Sessione</value></data>
   <data name="Labels.Weekly" xml:space="preserve"><value>Settimanale</value></data>
   <data name="Labels.Monthly" xml:space="preserve"><value>Mensile</value></data>
@@ -79,6 +79,7 @@
   <data name="AutoSend.StatusEmptyPrompt" xml:space="preserve"><value>Invio automatico saltato alle {0}: il campo di chat era vuoto</value></data>
   <data name="AutoSend.StatusNoWindow" xml:space="preserve"><value>Invio automatico non riuscito alle {0}: finestra di Codex non trovata</value></data>
   <data name="AutoSend.StatusNoButton" xml:space="preserve"><value>Invio automatico non riuscito alle {0}: pulsante di invio non trovato</value></data>
+  <data name="AutoSend.StatusQuotaBlocked" xml:space="preserve"><value>Invio automatico interrotto alle {0}: Codex non ha più crediti</value></data>
   <data name="AutoSend.StatusFailed" xml:space="preserve"><value>Invio automatico non riuscito alle {0}</value></data>
   <data name="AutoSend.StatusNoReset" xml:space="preserve"><value>Invio automatico interrotto alle {0}: nessun ripristino osservato</value></data>
   <data name="AutoSend.StatusArmRejected" xml:space="preserve"><value>Impossibile attivare l'invio automatico: nessun orario di ripristino della sessione disponibile</value></data>

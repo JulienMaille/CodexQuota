@@ -36,7 +36,7 @@
   <data name="Ui.CriticalTooltip" xml:space="preserve"><value>Crítico (vermelho) abaixo deste percentual restante</value></data>
   <data name="Ui.WorkdayHoursTooltip" xml:space="preserve"><value>Horas de programação presumidas em cada dia de cota de 24 horas</value></data>
   <data name="Ui.AppearanceImminentTime" xml:space="preserve"><value>Hora exata</value></data>
-  <data name="Ui.ImminentTimeTooltip" xml:space="preserve"><value>A menos de 24 horas de uma redefinição, mostra a hora local exata em vez da contagem regressiva</value></data>
+  <data name="Ui.ImminentTimeTooltip" xml:space="preserve"><value>A menos de 30 minutos de uma redefinição, mostra a hora local exata em vez da contagem regressiva</value></data>
   <data name="Labels.Session" xml:space="preserve"><value>Sessão</value></data>
   <data name="Labels.Weekly" xml:space="preserve"><value>Semanal</value></data>
   <data name="Labels.Monthly" xml:space="preserve"><value>Mensal</value></data>
@@ -79,6 +79,7 @@
   <data name="AutoSend.StatusEmptyPrompt" xml:space="preserve"><value>Envio automático pulado às {0}: o campo do chat estava vazio</value></data>
   <data name="AutoSend.StatusNoWindow" xml:space="preserve"><value>Envio automático falhou às {0}: janela do Codex não encontrada</value></data>
   <data name="AutoSend.StatusNoButton" xml:space="preserve"><value>Envio automático falhou às {0}: botão de enviar não encontrado</value></data>
+  <data name="AutoSend.StatusQuotaBlocked" xml:space="preserve"><value>Envio automático interrompido às {0}: o Codex está sem créditos</value></data>
   <data name="AutoSend.StatusFailed" xml:space="preserve"><value>Envio automático falhou às {0}</value></data>
   <data name="AutoSend.StatusNoReset" xml:space="preserve"><value>Envio automático parado às {0}: nenhum reinício observado</value></data>
   <data name="AutoSend.StatusArmRejected" xml:space="preserve"><value>Não foi possível ativar o envio automático: ainda não há horário de reinício da sessão disponível</value></data>

@@ -11,6 +11,9 @@ public enum SendPromptResult
     EmptyPrompt,
     /// <summary>The window was found but no send button was located in its UI tree.</summary>
     ButtonNotFound,
+    /// <summary>The Send button exists but Codex disabled it behind the out-of-credits / usage wall;
+    /// nothing can be submitted until that wall clears (a reset or added credits).</summary>
+    QuotaBlocked,
     /// <summary>The send button was found but invoking it failed.</summary>
     Failed,
 }
@@ -26,6 +29,8 @@ public enum SendButtonProbeResult
     EmptyPrompt,
     /// <summary>The window was found but no send button was located in its UI tree.</summary>
     ButtonNotFound,
+    /// <summary>A Send button was found but is disabled by Codex's out-of-credits / usage wall.</summary>
+    QuotaBlocked,
     /// <summary>The probe itself failed.</summary>
     Failed,
 }

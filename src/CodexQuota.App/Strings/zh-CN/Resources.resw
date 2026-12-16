@@ -36,7 +36,7 @@
   <data name="Ui.CriticalTooltip" xml:space="preserve"><value>剩余百分比低于此值时标记为严重</value></data>
   <data name="Ui.WorkdayHoursTooltip" xml:space="preserve"><value>每个 24 小时配额日的预计编码小时数</value></data>
   <data name="Ui.AppearanceImminentTime" xml:space="preserve"><value>精确时间</value></data>
-  <data name="Ui.ImminentTimeTooltip" xml:space="preserve"><value>重置前 24 小时内显示准确的本地时间而非倒计时</value></data>
+  <data name="Ui.ImminentTimeTooltip" xml:space="preserve"><value>重置前 30 分钟内显示准确的本地时间而非倒计时</value></data>
   <data name="Labels.Session" xml:space="preserve"><value>会话</value></data>
   <data name="Labels.Weekly" xml:space="preserve"><value>每周</value></data>
   <data name="Labels.Monthly" xml:space="preserve"><value>每月</value></data>
@@ -79,6 +79,7 @@
   <data name="AutoSend.StatusEmptyPrompt" xml:space="preserve"><value>自动发送于 {0} 跳过: 聊天输入为空</value></data>
   <data name="AutoSend.StatusNoWindow" xml:space="preserve"><value>自动发送于 {0} 失败: 找不到 Codex 窗口</value></data>
   <data name="AutoSend.StatusNoButton" xml:space="preserve"><value>自动发送于 {0} 失败: 找不到发送按钮</value></data>
+  <data name="AutoSend.StatusQuotaBlocked" xml:space="preserve"><value>自动发送已于 {0} 停止: Codex 额度已用尽</value></data>
   <data name="AutoSend.StatusFailed" xml:space="preserve"><value>自动发送于 {0} 失败</value></data>
   <data name="AutoSend.StatusNoReset" xml:space="preserve"><value>自动发送于 {0} 停止: 未检测到重置</value></data>
   <data name="AutoSend.StatusArmRejected" xml:space="preserve"><value>无法启用自动发送：尚无会话重置时间</value></data>

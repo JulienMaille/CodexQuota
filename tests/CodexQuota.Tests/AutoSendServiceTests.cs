@@ -427,6 +427,98 @@ public class AutoSendServiceTests
     }
 
     [Fact]
+    public async Task QuotaBlockedThenSentSucceeds()
+    {
+        // Codex's out-of-credits wall disables Send until the quota resets; the outcome must
+        // retry on the same 1-min schedule as ButtonNotFound instead of going terminal.
+        var h = new Harness();
+        h.Sender.Sequence.Enqueue(SendPromptResult.QuotaBlocked);
+        h.Sender.Sequence.Enqueue(SendPromptResult.Sent);
+        var service = h.Create(ResetAt.AddSeconds(-100));
+        h.Snapshot = SessionSnapshot(ResetAt);
+
+        service.Arm(AutoSendMode.Always);
+        h.Now = ResetAt.AddSeconds(80);
+        h.Snapshot = SessionSnapshot(ResetAt.AddHours(5));
+
+        h.Scheduler.Fire();
+        await WaitUntil(() => h.Sender.InvokeCount == 1);
+        await WaitUntil(() => h.Scheduler.ScheduleCount == 2);
+        Assert.Equal(AutoSendState.Armed, service.Status.State);
+        Assert.Equal(AutoSendOutcome.None, service.Status.Outcome);
+        Assert.Equal(TimeSpan.FromMinutes(1), h.Scheduler.LastDelay);
+
+        // Quota restores, second attempt sends.
+        h.Scheduler.Fire();
+        await WaitForOutcome(service, AutoSendOutcome.Sent);
+        Assert.Equal(2, h.Sender.InvokeCount);
+        Assert.False(h.Store.Armed);
+        Assert.Equal(ResetAt.UtcTicks, h.Store.LastFiredResetAtUtcTicks);
+    }
+
+    [Fact]
+    public async Task QuotaBlockedRetriesPastShortBudgetThenSucceeds()
+    {
+        // One quota-blocked attempt extends the fire's budget past the 8-attempt warm-up window:
+        // the credit wall clears on its own schedule, so the retries must survive attempt 8.
+        var h = new Harness();
+        h.Sender.Result = SendPromptResult.QuotaBlocked;
+        var service = h.Create(ResetAt.AddSeconds(-100));
+        h.Snapshot = SessionSnapshot(ResetAt);
+
+        service.Arm(AutoSendMode.Always);
+        h.Now = ResetAt.AddSeconds(80);
+        h.Snapshot = SessionSnapshot(ResetAt.AddHours(5));
+
+        // MaxSendAttempts (8) quota-blocked failures: all re-arm, none goes terminal.
+        for (int i = 1; i <= 8; i++)
+        {
+            h.Scheduler.Fire();
+            await WaitUntil(() => h.Sender.InvokeCount == i);
+            if (i < 8)
+                await WaitUntil(() => h.Scheduler.ScheduleCount == 1 + i);
+        }
+        Assert.Equal(AutoSendState.Armed, service.Status.State);
+        Assert.Equal(AutoSendOutcome.None, service.Status.Outcome);
+
+        // The wall clears: the very next attempt sends.
+        h.Sender.Result = SendPromptResult.Sent;
+        h.Scheduler.Fire();
+        await WaitForOutcome(service, AutoSendOutcome.Sent);
+        Assert.Equal(9, h.Sender.InvokeCount);
+        Assert.False(h.Store.Armed);
+        Assert.Equal(ResetAt.UtcTicks, h.Store.LastFiredResetAtUtcTicks);
+    }
+
+    [Fact]
+    public async Task QuotaBlockedExhaustsExtendedBudgetThenFinishesTerminally()
+    {
+        var h = new Harness();
+        h.Sender.Result = SendPromptResult.QuotaBlocked;
+        var service = h.Create(ResetAt.AddSeconds(-100));
+        h.Snapshot = SessionSnapshot(ResetAt);
+
+        service.Arm(AutoSendMode.Always);
+        h.Now = ResetAt.AddSeconds(80);
+        h.Snapshot = SessionSnapshot(ResetAt.AddHours(5));
+
+        // MaxQuotaSendAttempts (45) failures: the first 44 re-arm, the 45th goes terminal.
+        for (int i = 1; i <= 45; i++)
+        {
+            h.Scheduler.Fire();
+            await WaitUntil(() => h.Sender.InvokeCount == i);
+            if (i < 45)
+                await WaitUntil(() => h.Scheduler.ScheduleCount == 1 + i);
+        }
+
+        await WaitForOutcome(service, AutoSendOutcome.QuotaBlocked);
+        Assert.Equal(45, h.Sender.InvokeCount);
+        Assert.Equal(AutoSendState.Idle, service.Status.State);
+        Assert.False(h.Store.Armed);
+        Assert.Equal(ResetAt.UtcTicks, h.Store.LastFiredResetAtUtcTicks);
+    }
+
+    [Fact]
     public async Task SendFailureExhaustsAttemptsThenFinishesTerminally()
     {
         var h = new Harness();

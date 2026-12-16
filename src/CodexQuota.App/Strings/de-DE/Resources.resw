@@ -36,7 +36,7 @@
   <data name="Ui.CriticalTooltip" xml:space="preserve"><value>Kritisch (rot) unter diesem verbleibenden Prozentsatz</value></data>
   <data name="Ui.WorkdayHoursTooltip" xml:space="preserve"><value>Angenommene Programmierstunden pro 24-Stunden-Kontingent-Tag</value></data>
   <data name="Ui.AppearanceImminentTime" xml:space="preserve"><value>Exakte Uhrzeit</value></data>
-  <data name="Ui.ImminentTimeTooltip" xml:space="preserve"><value>Zeigt weniger als 24 Stunden vor einem Reset die exakte lokale Uhrzeit statt eines Countdowns</value></data>
+  <data name="Ui.ImminentTimeTooltip" xml:space="preserve"><value>Zeigt weniger als 30 Minuten vor einem Reset die exakte lokale Uhrzeit statt eines Countdowns</value></data>
   <data name="Labels.Session" xml:space="preserve"><value>Sitzung</value></data>
   <data name="Labels.Weekly" xml:space="preserve"><value>Wöchentlich</value></data>
   <data name="Labels.Monthly" xml:space="preserve"><value>Monatlich</value></data>
@@ -79,6 +79,7 @@
   <data name="AutoSend.StatusEmptyPrompt" xml:space="preserve"><value>Auto-Senden um {0} übersprungen: Chat-Eingabe war leer</value></data>
   <data name="AutoSend.StatusNoWindow" xml:space="preserve"><value>Auto-Senden um {0} fehlgeschlagen: Codex-Fenster nicht gefunden</value></data>
   <data name="AutoSend.StatusNoButton" xml:space="preserve"><value>Auto-Senden um {0} fehlgeschlagen: Sendetaste nicht gefunden</value></data>
+  <data name="AutoSend.StatusQuotaBlocked" xml:space="preserve"><value>Auto-Senden um {0} gestoppt: Codex hat keine Credits mehr</value></data>
   <data name="AutoSend.StatusFailed" xml:space="preserve"><value>Auto-Senden um {0} fehlgeschlagen</value></data>
   <data name="AutoSend.StatusNoReset" xml:space="preserve"><value>Auto-Senden um {0} gestoppt: kein Reset beobachtet</value></data>
   <data name="AutoSend.StatusArmRejected" xml:space="preserve"><value>Auto-Senden konnte nicht aktiviert werden: noch keine Sitzungs-Reset-Zeit verfügbar</value></data>

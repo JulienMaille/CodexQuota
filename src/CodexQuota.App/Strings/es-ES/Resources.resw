@@ -36,7 +36,7 @@
   <data name="Ui.CriticalTooltip" xml:space="preserve"><value>Crítico (rojo) por debajo de este porcentaje restante</value></data>
   <data name="Ui.WorkdayHoursTooltip" xml:space="preserve"><value>Horas de programación estimadas en cada día de cuota de 24 horas</value></data>
   <data name="Ui.AppearanceImminentTime" xml:space="preserve"><value>Hora exacta</value></data>
-  <data name="Ui.ImminentTimeTooltip" xml:space="preserve"><value>A menos de 24 horas de un reinicio, muestra la hora local exacta en lugar de la cuenta atrás</value></data>
+  <data name="Ui.ImminentTimeTooltip" xml:space="preserve"><value>A menos de 30 minutos de un reinicio, muestra la hora local exacta en lugar de la cuenta atrás</value></data>
   <data name="Labels.Session" xml:space="preserve"><value>Sesión</value></data>
   <data name="Labels.Weekly" xml:space="preserve"><value>Semanal</value></data>
   <data name="Labels.Monthly" xml:space="preserve"><value>Mensual</value></data>
@@ -79,6 +79,7 @@
   <data name="AutoSend.StatusEmptyPrompt" xml:space="preserve"><value>Envío automático omitido a las {0}: el campo de chat estaba vacío</value></data>
   <data name="AutoSend.StatusNoWindow" xml:space="preserve"><value>Envío automático falló a las {0}: no se encontró la ventana de Codex</value></data>
   <data name="AutoSend.StatusNoButton" xml:space="preserve"><value>Envío automático falló a las {0}: no se encontró el botón de enviar</value></data>
+  <data name="AutoSend.StatusQuotaBlocked" xml:space="preserve"><value>Envío automático detenido a las {0}: Codex no tiene créditos</value></data>
   <data name="AutoSend.StatusFailed" xml:space="preserve"><value>Envío automático falló a las {0}</value></data>
   <data name="AutoSend.StatusNoReset" xml:space="preserve"><value>Envío automático detenido a las {0}: no se observó ningún reinicio</value></data>
   <data name="AutoSend.StatusArmRejected" xml:space="preserve"><value>No se pudo activar el envío automático: aún no hay hora de reinicio de sesión disponible</value></data>

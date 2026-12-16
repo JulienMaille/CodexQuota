@@ -86,7 +86,7 @@
                           VerticalAlignment="Center"
                           Checked="AppearanceCheck_Checked"
                           Unchecked="AppearanceCheck_Unchecked"
-                          ToolTipService.ToolTip="Within 24 hours of a reset, show the exact local time instead of a countdown"/>
+                          ToolTipService.ToolTip="Within 30 minutes of a reset, show the exact local time instead of a countdown"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal"
                         Spacing="8"
